@@ -1,18 +1,264 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "provider": {
     "id": "github-copilot",
     "name": "GitHub Copilot",
     "sourceRepository": "stuffbucket/model-catalog",
-    "upstreamRepository": "anomalyco/models.dev"
+    "upstreamRepository": "anomalyco/models.dev",
+    "operationSourceRepository": "stuffbucket/maximal"
   },
-  "count": 34,
+  "count": 33,
   "models": [
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "vendor": "Google",
+      "family": "gemini",
+      "type": "chat",
+      "operation": null,
+      "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
+      "releaseDate": "2026-11-18",
+      "lastUpdated": "2026-11-18",
+      "knowledgeCutoff": "2026-03",
+      "canonicalModelId": "google/gemini-4-neon",
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1048576,
+        "inputTokens": null,
+        "outputTokens": 65536
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "vendor": "OpenAI",
+      "family": "gpt-astra",
+      "type": "chat",
+      "operation": null,
+      "description": "A frontier reasoning model for coding, computer use, and professional work such as slides, spreadsheets, and documents.",
+      "releaseDate": "2026-11-17",
+      "lastUpdated": "2026-11-17",
+      "knowledgeCutoff": "2026-05-18",
+      "canonicalModelId": "openai/gpt-6.2-astra",
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1050000,
+        "inputTokens": 922000,
+        "outputTokens": 128000
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "vendor": "OpenAI",
+      "family": "gpt-sol",
+      "type": "chat",
+      "operation": null,
+      "description": "An efficient reasoning model for everyday work, multistep agentic workflows, and coding.",
+      "releaseDate": "2026-11-17",
+      "lastUpdated": "2026-11-17",
+      "knowledgeCutoff": "2026-06-01",
+      "canonicalModelId": "openai/gpt-6.2-sol",
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1050000,
+        "inputTokens": 922000,
+        "outputTokens": 128000
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "mai-code-2",
+      "name": "MAI Code 2",
+      "vendor": "Microsoft",
+      "family": "mai-code",
+      "type": "chat",
+      "operation": null,
+      "description": "Microsoft's larger agentic coding model for debugging, multi-file changes and repository-wide reasoning",
+      "releaseDate": "2026-11-17",
+      "lastUpdated": "2026-11-17",
+      "knowledgeCutoff": null,
+      "canonicalModelId": "microsoft/mai-code-2",
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1050000,
+        "inputTokens": 922000,
+        "outputTokens": 128000
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "mai-code-2-flash",
+      "name": "MAI Code 2 Flash",
+      "vendor": "Microsoft",
+      "family": "mai-code-flash",
+      "type": "chat",
+      "operation": null,
+      "description": "Microsoft's lightweight coding model for explanations, targeted edits and routine fixes at high volume",
+      "releaseDate": "2026-11-17",
+      "lastUpdated": "2026-11-17",
+      "knowledgeCutoff": null,
+      "canonicalModelId": "microsoft/mai-code-2-flash",
+      "modalities": {
+        "input": [
+          "text",
+          "image"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1050000,
+        "inputTokens": 922000,
+        "outputTokens": 128000
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "vendor": "Google",
+      "family": "gemini",
+      "type": "chat",
+      "operation": null,
+      "description": "Google's Gemini 4 model for everyday coding and agentic workflows, with four thinking levels and a 1M-token context window",
+      "releaseDate": "2026-11-12",
+      "lastUpdated": "2026-11-12",
+      "knowledgeCutoff": "2026-03",
+      "canonicalModelId": "google/gemini-4-hydrogen",
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1048576,
+        "inputTokens": null,
+        "outputTokens": 65536
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "vendor": "Google",
+      "family": "gemini",
+      "type": "chat",
+      "operation": null,
+      "description": "Google's most capable reasoning model for complex software engineering, deep math and science, high factual accuracy, and long-horizon autonomous agents",
+      "releaseDate": "2026-11-10",
+      "lastUpdated": "2026-11-10",
+      "knowledgeCutoff": "2026-03",
+      "canonicalModelId": "google/gemini-4-carbon",
+      "modalities": {
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limits": {
+        "contextTokens": 1048576,
+        "inputTokens": null,
+        "outputTokens": 65536
+      },
+      "capabilities": {
+        "vision": true,
+        "toolCalls": true,
+        "reasoning": true,
+        "structuredOutput": true,
+        "attachments": true
+      }
+    },
     {
       "id": "gpt-6.1-terra",
       "name": "GPT-6.1 Terra",
       "vendor": "OpenAI",
       "family": "gpt-terra",
+      "type": "chat",
+      "operation": null,
       "description": "Fast, efficient model for visual reasoning, precise computer use, and clear, natural writing.",
       "releaseDate": "2026-10-26",
       "lastUpdated": "2026-10-26",
@@ -46,6 +292,8 @@
       "name": "Gemini 4 Argon",
       "vendor": "Google",
       "family": "gemini",
+      "type": "chat",
+      "operation": null,
       "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
       "releaseDate": "2026-10-13",
       "lastUpdated": "2026-10-13",
@@ -79,6 +327,8 @@
       "name": "Claude Haiku 5.5",
       "vendor": "Anthropic",
       "family": "claude-haiku",
+      "type": "chat",
+      "operation": null,
       "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
       "releaseDate": "2026-10-07",
       "lastUpdated": "2026-10-07",
@@ -112,6 +362,8 @@
       "name": "GPT-6.1 Sol",
       "vendor": "OpenAI",
       "family": "gpt-sol",
+      "type": "chat",
+      "operation": null,
       "description": "Near-Astra performance for complex coding, computer use, and professional work at a lower cost.",
       "releaseDate": "2026-09-29",
       "lastUpdated": "2026-09-29",
@@ -145,6 +397,8 @@
       "name": "Claude Sonnet 5.5",
       "vendor": "Anthropic",
       "family": "claude-sonnet",
+      "type": "chat",
+      "operation": null,
       "description": "Fast Claude model for everyday coding, agents, and knowledge work",
       "releaseDate": "2026-09-28",
       "lastUpdated": "2026-09-28",
@@ -178,6 +432,8 @@
       "name": "Claude Opus 5.5",
       "vendor": "Anthropic",
       "family": "claude-opus",
+      "type": "chat",
+      "operation": null,
       "description": "Claude model for long-running agentic coding and knowledge work",
       "releaseDate": "2026-09-22",
       "lastUpdated": "2026-09-22",
@@ -211,6 +467,8 @@
       "name": "GPT-6 Luna",
       "vendor": "OpenAI",
       "family": "gpt-luna",
+      "type": "chat",
+      "operation": null,
       "description": "OpenAI's most efficient model for focused, high-volume tasks",
       "releaseDate": "2026-09-22",
       "lastUpdated": "2026-09-22",
@@ -244,6 +502,8 @@
       "name": "GPT-6 Sol",
       "vendor": "OpenAI",
       "family": "gpt-sol",
+      "type": "chat",
+      "operation": null,
       "description": "OpenAI model for complex coding and agentic workflows",
       "releaseDate": "2026-09-22",
       "lastUpdated": "2026-09-22",
@@ -277,6 +537,8 @@
       "name": "Grok 4.7",
       "vendor": "xAI",
       "family": "grok",
+      "type": "chat",
+      "operation": null,
       "description": "xAI's frontier model for long-running agents, coding, knowledge work, and visual projects",
       "releaseDate": "2026-09-21",
       "lastUpdated": "2026-09-21",
@@ -309,6 +571,8 @@
       "name": "GPT-6 Astra",
       "vendor": "OpenAI",
       "family": "gpt-astra",
+      "type": "chat",
+      "operation": null,
       "description": "GPT-6 Astra is OpenAI's most capable model for complex reasoning, coding, computer use, research, and document creation.",
       "releaseDate": "2026-09-04",
       "lastUpdated": "2026-09-04",
@@ -342,6 +606,8 @@
       "name": "Gemini 3.8 Flash",
       "vendor": "Google",
       "family": "gemini-flash",
+      "type": "chat",
+      "operation": null,
       "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
       "releaseDate": "2026-09-02",
       "lastUpdated": "2026-09-02",
@@ -371,42 +637,12 @@
       }
     },
     {
-      "id": "gemini-3.7-flash",
-      "name": "Gemini 3.7 Flash",
-      "vendor": "Google",
-      "family": "gemini-flash",
-      "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
-      "releaseDate": "2026-08-13",
-      "lastUpdated": "2026-08-13",
-      "knowledgeCutoff": "2026-03",
-      "canonicalModelId": "google/gemini-3.7-flash",
-      "modalities": {
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1000000,
-        "inputTokens": 936000,
-        "outputTokens": 64000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "grok-4.6",
       "name": "Grok 4.6",
       "vendor": "xAI",
       "family": "grok",
+      "type": "chat",
+      "operation": null,
       "description": "xAI's frontier model for long-running agents, coding, knowledge work, and visual projects",
       "releaseDate": "2026-08-12",
       "lastUpdated": "2026-08-12",
@@ -438,7 +674,9 @@
       "id": "mai-code-1.1-flash",
       "name": "MAI-Code-1.1-Flash",
       "vendor": "Microsoft",
-      "family": "mai",
+      "family": "mai-code-flash",
+      "type": "chat",
+      "operation": null,
       "description": "Microsoft coding model with native vision support, optimized for fast and efficient software development",
       "releaseDate": "2026-08-11",
       "lastUpdated": "2026-08-11",
@@ -468,77 +706,13 @@
       }
     },
     {
-      "id": "claude-opus-5",
-      "name": "Claude Opus 5",
-      "vendor": "Anthropic",
-      "family": "claude-opus",
-      "description": "Strongest Claude Opus model for coding, agents, and professional work",
-      "releaseDate": "2026-07-24",
-      "lastUpdated": "2026-07-24",
-      "knowledgeCutoff": "2026-05",
-      "canonicalModelId": "anthropic/claude-opus-5",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1000000,
-        "inputTokens": 936000,
-        "outputTokens": 64000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
-      "id": "gemini-3.6-flash",
-      "name": "Gemini 3.6 Flash",
-      "vendor": "Google",
-      "family": "gemini-flash",
-      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-      "releaseDate": "2026-07-21",
-      "lastUpdated": "2026-07-21",
-      "knowledgeCutoff": "2026-03",
-      "canonicalModelId": "google/gemini-3.6-flash",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1000000,
-        "inputTokens": 936000,
-        "outputTokens": 64000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "kimi-k3",
       "name": "Kimi K3",
       "vendor": "Moonshot AI",
-      "family": "kimi-k3",
-      "description": "Multimodal Kimi model with 1M context and toggleable max-effort thinking for long-horizon agent work",
+      "family": "kimi",
+      "type": "chat",
+      "operation": null,
+      "description": "Multimodal Kimi model with 1M context and always-on thinking for long-horizon agent work",
       "releaseDate": "2026-07-16",
       "lastUpdated": "2026-07-16",
       "knowledgeCutoff": null,
@@ -555,7 +729,7 @@
       "limits": {
         "contextTokens": 1048576,
         "inputTokens": null,
-        "outputTokens": 131072
+        "outputTokens": 1048576
       },
       "capabilities": {
         "vision": true,
@@ -570,6 +744,8 @@
       "name": "GPT-5.6 Luna",
       "vendor": "OpenAI",
       "family": "gpt-luna",
+      "type": "chat",
+      "operation": null,
       "description": "Cost-efficient GPT-5.6 model for fast, high-volume workloads",
       "releaseDate": "2026-07-09",
       "lastUpdated": "2026-07-09",
@@ -603,6 +779,8 @@
       "name": "GPT-5.6 Sol",
       "vendor": "OpenAI",
       "family": "gpt-sol",
+      "type": "chat",
+      "operation": null,
       "description": "Frontier GPT-5.6 model for complex professional work, coding, and agentic workflows",
       "releaseDate": "2026-07-09",
       "lastUpdated": "2026-07-09",
@@ -632,43 +810,12 @@
       }
     },
     {
-      "id": "gpt-5.6-terra",
-      "name": "GPT-5.6 Terra",
-      "vendor": "OpenAI",
-      "family": "gpt-terra",
-      "description": "Balanced GPT-5.6 model for capable, cost-efficient everyday work",
-      "releaseDate": "2026-07-09",
-      "lastUpdated": "2026-07-09",
-      "knowledgeCutoff": "2026-02-16",
-      "canonicalModelId": "openai/gpt-5.6-terra",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1050000,
-        "inputTokens": 922000,
-        "outputTokens": 128000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "grok-4.5",
       "name": "Grok 4.5",
       "vendor": "xAI",
       "family": "grok",
+      "type": "chat",
+      "operation": null,
       "description": "xAI's Grok model for chat, coding, agentic tools, and lower hallucination risk",
       "releaseDate": "2026-07-08",
       "lastUpdated": "2026-07-08",
@@ -701,6 +848,8 @@
       "name": "Claude Sonnet 5",
       "vendor": "Anthropic",
       "family": "claude-sonnet",
+      "type": "chat",
+      "operation": null,
       "description": "Everyday Claude agent model for coding, planning, browsing, and general work",
       "releaseDate": "2026-06-30",
       "lastUpdated": "2026-06-30",
@@ -730,42 +879,12 @@
       }
     },
     {
-      "id": "kimi-k2.7-code",
-      "name": "Kimi K2.7 Code",
-      "vendor": "Moonshot AI",
-      "family": "kimi-k2",
-      "description": "Coding-focused Kimi model, stronger on long-horizon repo work with less overthinking",
-      "releaseDate": "2026-06-12",
-      "lastUpdated": "2026-06-12",
-      "knowledgeCutoff": "2025-01",
-      "canonicalModelId": "moonshotai/kimi-k2.7-code",
-      "modalities": {
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 256000,
-        "inputTokens": 224000,
-        "outputTokens": 32000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "claude-opus-4.8",
       "name": "Claude Opus 4.8",
       "vendor": "Anthropic",
       "family": "claude-opus",
+      "type": "chat",
+      "operation": null,
       "description": "Top Claude Opus tier for the hardest reasoning, coding, and long-horizon agents",
       "releaseDate": "2026-05-28",
       "lastUpdated": "2026-05-28",
@@ -795,143 +914,12 @@
       }
     },
     {
-      "id": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash",
-      "vendor": "Google",
-      "family": "gemini-flash",
-      "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
-      "releaseDate": "2026-05-19",
-      "lastUpdated": "2026-05-19",
-      "knowledgeCutoff": "2025-01",
-      "canonicalModelId": "google/gemini-3.5-flash",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "video",
-          "audio",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 200000,
-        "inputTokens": 128000,
-        "outputTokens": 64000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
-      "id": "gpt-5.5",
-      "name": "GPT-5.5",
-      "vendor": "OpenAI",
-      "family": "gpt",
-      "description": "Default frontier GPT for coding, computer use, research, and knowledge work",
-      "releaseDate": "2026-04-23",
-      "lastUpdated": "2026-04-23",
-      "knowledgeCutoff": "2025-12-01",
-      "canonicalModelId": "openai/gpt-5.5",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1050000,
-        "inputTokens": 922000,
-        "outputTokens": 128000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
-      "id": "claude-opus-4.7",
-      "name": "Claude Opus 4.7",
-      "vendor": "Anthropic",
-      "family": "claude-opus",
-      "description": "Stronger Opus tier for advanced software work and high-stakes reasoning",
-      "releaseDate": "2026-04-16",
-      "lastUpdated": "2026-04-16",
-      "knowledgeCutoff": "2026-01-31",
-      "canonicalModelId": "anthropic/claude-opus-4-7",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 200000,
-        "inputTokens": 168000,
-        "outputTokens": 32000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": false,
-        "attachments": true
-      }
-    },
-    {
-      "id": "gpt-5.4-mini",
-      "name": "GPT-5.4 mini",
-      "vendor": "OpenAI",
-      "family": "gpt-mini",
-      "description": "Strong small GPT for coding subagents, quick tool use, and high-volume work",
-      "releaseDate": "2026-03-17",
-      "lastUpdated": "2026-03-17",
-      "knowledgeCutoff": "2025-08-31",
-      "canonicalModelId": "openai/gpt-5.4-mini",
-      "modalities": {
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 400000,
-        "inputTokens": 272000,
-        "outputTokens": 128000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "gpt-5.4-nano",
       "name": "GPT-5.4 nano",
       "vendor": "OpenAI",
       "family": "gpt-nano",
+      "type": "chat",
+      "operation": null,
       "description": "Cheapest GPT-5.4 lane for simple routing, extraction, and bulk automation",
       "releaseDate": "2026-03-17",
       "lastUpdated": "2026-03-17",
@@ -960,43 +948,12 @@
       }
     },
     {
-      "id": "gpt-5.4",
-      "name": "GPT-5.4",
-      "vendor": "OpenAI",
-      "family": "gpt",
-      "description": "Agent-ready GPT for coding and computer-use workflows at a lower cost",
-      "releaseDate": "2026-03-05",
-      "lastUpdated": "2026-03-05",
-      "knowledgeCutoff": "2025-08-31",
-      "canonicalModelId": "openai/gpt-5.4",
-      "modalities": {
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limits": {
-        "contextTokens": 1050000,
-        "inputTokens": 922000,
-        "outputTokens": 128000
-      },
-      "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
-        "structuredOutput": true,
-        "attachments": true
-      }
-    },
-    {
       "id": "claude-sonnet-4.6",
       "name": "Claude Sonnet 4.6",
       "vendor": "Anthropic",
       "family": "claude-sonnet",
+      "type": "chat",
+      "operation": null,
       "description": "Claude workhorse for coding agents, careful analysis, and production cost control",
       "releaseDate": "2026-02-17",
       "lastUpdated": "2026-03-13",
@@ -1030,6 +987,8 @@
       "name": "GPT-5.3 Codex",
       "vendor": "OpenAI",
       "family": "gpt-codex",
+      "type": "chat",
+      "operation": null,
       "description": "Coding-optimized GPT model for repository edits, reviews, and agentic software work",
       "releaseDate": "2026-02-05",
       "lastUpdated": "2026-02-05",
@@ -1063,6 +1022,8 @@
       "name": "Claude Haiku 4.5 (latest)",
       "vendor": "Anthropic",
       "family": "claude-haiku",
+      "type": "chat",
+      "operation": null,
       "description": "Fast Claude lane for lightweight agents, office tasks, and responsive chat",
       "releaseDate": "2025-10-15",
       "lastUpdated": "2025-10-15",
@@ -1092,35 +1053,103 @@
       }
     },
     {
-      "id": "gpt-5-mini",
-      "name": "GPT-5 Mini",
+      "id": "gpt-6-luna-decisions",
+      "name": "GPT-6 Luna Decisions",
       "vendor": "OpenAI",
-      "family": "gpt-mini",
-      "description": "Small GPT-5 for responsive agents, coding help, and everyday automation",
-      "releaseDate": "2025-08-07",
-      "lastUpdated": "2025-08-07",
-      "knowledgeCutoff": "2024-05-30",
-      "canonicalModelId": "openai/gpt-5-mini",
+      "family": "gpt-6-luna-decisions",
+      "type": "decisions",
+      "operation": "decisions",
+      "description": "Copilot decision model served by Maximal on /v1/decisions and through its decide tool.",
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "releaseDate": null,
+      "lastUpdated": null,
+      "knowledgeCutoff": null,
+      "canonicalModelId": null,
+      "limits": {
+        "contextTokens": null,
+        "inputTokens": null,
+        "outputTokens": null
+      },
+      "capabilities": {
+        "vision": false,
+        "toolCalls": false,
+        "reasoning": false,
+        "structuredOutput": true,
+        "attachments": false
+      }
+    },
+    {
+      "id": "gpt-image-2.5-flare",
+      "name": "GPT Image 2.5 Flare",
+      "vendor": "OpenAI",
+      "family": "gpt-image-2.5-flare",
+      "type": "image",
+      "operation": "images",
+      "description": "Copilot image model served by Maximal for image generation and editing.",
       "modalities": {
         "input": [
           "text",
           "image"
         ],
         "output": [
+          "image"
+        ]
+      },
+      "releaseDate": null,
+      "lastUpdated": null,
+      "knowledgeCutoff": null,
+      "canonicalModelId": null,
+      "limits": {
+        "contextTokens": null,
+        "inputTokens": null,
+        "outputTokens": null
+      },
+      "capabilities": {
+        "vision": false,
+        "toolCalls": false,
+        "reasoning": false,
+        "structuredOutput": false,
+        "attachments": true
+      }
+    },
+    {
+      "id": "microsoft-decision-1",
+      "name": "Microsoft Decision 1",
+      "vendor": "Microsoft",
+      "family": "microsoft-decision-1",
+      "type": "decisions",
+      "operation": "systemone",
+      "description": "Microsoft Decision model served by Maximal on /v1/systemone and through its classify tool.",
+      "modalities": {
+        "input": [
+          "text"
+        ],
+        "output": [
           "text"
         ]
       },
+      "releaseDate": null,
+      "lastUpdated": null,
+      "knowledgeCutoff": null,
+      "canonicalModelId": null,
       "limits": {
-        "contextTokens": 264000,
-        "inputTokens": 128000,
-        "outputTokens": 64000
+        "contextTokens": null,
+        "inputTokens": null,
+        "outputTokens": null
       },
       "capabilities": {
-        "vision": true,
-        "toolCalls": true,
-        "reasoning": true,
+        "vision": false,
+        "toolCalls": false,
+        "reasoning": false,
         "structuredOutput": true,
-        "attachments": true
+        "attachments": false
       }
     }
   ]

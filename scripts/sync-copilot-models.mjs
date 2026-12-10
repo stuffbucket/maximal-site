@@ -51,6 +51,56 @@ function sanitizeText(value) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+const OPERATION_MODELS = [
+  {
+    id: "gpt-6-luna-decisions",
+    name: "GPT-6 Luna Decisions",
+    vendor: "OpenAI",
+    family: "gpt-6-luna-decisions",
+    type: "decisions",
+    operation: "decisions",
+    description:
+      "Copilot decision model served by Maximal on /v1/decisions and through its decide tool.",
+    modalities: { input: ["text"], output: ["text"] },
+  },
+  {
+    id: "microsoft-decision-1",
+    name: "Microsoft Decision 1",
+    vendor: "Microsoft",
+    family: "microsoft-decision-1",
+    type: "decisions",
+    operation: "systemone",
+    description:
+      "Microsoft Decision model served by Maximal on /v1/systemone and through its classify tool.",
+    modalities: { input: ["text"], output: ["text"] },
+  },
+  {
+    id: "gpt-image-2.5-flare",
+    name: "GPT Image 2.5 Flare",
+    vendor: "OpenAI",
+    family: "gpt-image-2.5-flare",
+    type: "image",
+    operation: "images",
+    description:
+      "Copilot image model served by Maximal for image generation and editing.",
+    modalities: { input: ["text", "image"], output: ["image"] },
+  },
+].map((model) => ({
+  ...model,
+  releaseDate: null,
+  lastUpdated: null,
+  knowledgeCutoff: null,
+  canonicalModelId: null,
+  limits: { contextTokens: null, inputTokens: null, outputTokens: null },
+  capabilities: {
+    vision: false,
+    toolCalls: false,
+    reasoning: false,
+    structuredOutput: model.type === "decisions",
+    attachments: model.type === "image",
+  },
+}));
+
 async function fetchModelsDevCopilot() {
   const res = await fetch("https://models.dev/api.json");
   if (!res.ok) {
@@ -62,7 +112,7 @@ async function fetchModelsDevCopilot() {
     throw new Error("github-copilot provider missing from catalog response");
   }
 
-  const models = Object.values(copilot.models)
+  const chatModels = Object.values(copilot.models)
     .map((m) => {
       const id = sanitizeText(m.id);
       const name = sanitizeText(m.name);
@@ -77,6 +127,8 @@ async function fetchModelsDevCopilot() {
         name,
         vendor,
         family,
+        type: "chat",
+        operation: null,
         description: sanitizeText(m.description),
         releaseDate: sanitizeText(m.release_date),
         lastUpdated: sanitizeText(m.last_updated),
@@ -105,20 +157,24 @@ async function fetchModelsDevCopilot() {
         },
       };
     })
-    .filter(Boolean)
-    .sort((a, b) => {
-      const dateCmp = (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "");
-      if (dateCmp !== 0) return dateCmp;
-      return a.id.localeCompare(b.id);
-    });
+    .filter(Boolean);
+
+  const modelsById = new Map(chatModels.map((model) => [model.id, model]));
+  for (const model of OPERATION_MODELS) modelsById.set(model.id, model);
+  const models = [...modelsById.values()].sort((a, b) => {
+    const dateCmp = (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "");
+    if (dateCmp !== 0) return dateCmp;
+    return a.id.localeCompare(b.id);
+  });
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     provider: {
       id: "github-copilot",
       name: "GitHub Copilot",
       sourceRepository: "stuffbucket/model-catalog",
       upstreamRepository: "anomalyco/models.dev",
+      operationSourceRepository: "stuffbucket/maximal",
     },
     count: models.length,
     models,

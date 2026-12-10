@@ -20,12 +20,24 @@ Leave any of these on **Automatic** to let maximal choose a compatible model.
 
 When your Copilot plan exposes them, maximal also serves:
 
-- **Decision and classification models**, including the `decide` and `classify` tools maximal can add to Claude Code.
-- **System One** capabilities for plans whose catalog includes them.
-- **Image generation and editing**, through OpenAI-compatible routes and Claude Code tools. Generated files are saved privately and returned by path rather than pasted into the conversation as base64.
+- **GPT-6 Luna Decisions** (`gpt-6-luna-decisions`) on `/v1/decisions`, including the `decide` tool maximal can add to Claude Code.
+- **Microsoft Decision 1** (`microsoft-decision-1`) through SystemOne on `/v1/systemone`, including the `classify` tool.
+- **GPT Image 2.5 Flare** (`gpt-image-2.5-flare`) for image generation and editing through OpenAI-compatible routes and Claude Code tools. Generated files are saved privately and returned by path rather than pasted into the conversation as base64.
 - **Embeddings** through the compatible local API route.
 
 The first billed image-tool call asks for approval, and billed model operations participate in your Rules. Availability follows the models and capabilities GitHub Copilot reports for the active account.
+
+### How reasoning effort is chosen
+
+For an ordinary model requested through maximal&rsquo;s Anthropic Messages endpoint, maximal chooses effort in this order:
+
+1. the effort the app sends, such as Claude Code&rsquo;s `/effort` choice;
+2. otherwise, maximal&rsquo;s per-model `modelReasoningEfforts` setting;
+3. otherwise, `medium`.
+
+It then moves that choice to the nearest level the selected model supports. If two levels are equally close, it uses the lower one. Claude models do not accept `none` or `minimal`, so those become `low`. Codex already sends effort through its OpenAI-style route and maximal passes it through.
+
+A Modelfile that sets `PARAMETER reasoning_effort` is an explicit model setup, so its value replaces the app&rsquo;s effort whenever the app requests that Modelfile name or alias.
 
 ---
 
