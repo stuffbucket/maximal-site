@@ -5,7 +5,7 @@ description: Use when changing what mxml.sh shows (landing page, install guide),
 
 # Publishing mxml.sh content
 
-mxml.sh is deployed by **stuffbucket/maximal**. This repo only supplies its pages. Merging to `main` updates the preview (stuffbucket.github.io/maximal-site), never mxml.sh. **A tag decides what mxml.sh shows. A maximal deploy decides when it changes.**
+mxml.sh is deployed by **stuffbucket/maximal**. This repo only supplies its pages. Merging to `main` updates the preview at `https://mxml.app/`, never mxml.sh. **A tag decides what mxml.sh shows. A maximal deploy decides when it changes.**
 
 Each maximal deploy runs `.github/workflows/build-mxml.yml` from this repo, pinned to a commit in maximal's `deploy-pages.yml`. That workflow builds the newest tag `vX.Y.Z[.N]` at or below the **stable** version in maximal's `site/public/updates/manifest.json`. Release candidates never change the stable version.
 
