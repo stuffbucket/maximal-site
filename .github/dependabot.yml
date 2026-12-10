@@ -8,6 +8,28 @@
 # mise.toml and mise.lock and updated by hand.
 
 version: 2
+
+# Dependabot's egress proxy blocks registries that exist only in .npmrc. These
+# are anonymous public endpoints: the stable Microsoft proxy plus exact shard
+# hosts observed in its tarball metadata. Keep the exact list narrow; pnpm-hooks
+# prevents shard URLs from being pinned in pnpm-lock.yaml.
+registries:
+  microsoft-npm-proxy:
+    type: npm-registry
+    url: https://packagefeedproxy.microsoft.io/npm/
+  microsoft-npm-shard-2:
+    type: npm-registry
+    url: https://ms-feed-2.pkgs.visualstudio.com/
+  microsoft-npm-shard-12:
+    type: npm-registry
+    url: https://ms-feed-12.pkgs.visualstudio.com/
+  microsoft-npm-shard-17:
+    type: npm-registry
+    url: https://ms-feed-17.pkgs.visualstudio.com/
+  microsoft-npm-shard-25:
+    type: npm-registry
+    url: https://ms-feed-25.pkgs.visualstudio.com/
+
 updates:
   # pnpm-managed (the npm ecosystem reads pnpm-lock.yaml).
   - package-ecosystem: npm
@@ -15,6 +37,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    registries:
+      - microsoft-npm-proxy
+      - microsoft-npm-shard-2
+      - microsoft-npm-shard-12
+      - microsoft-npm-shard-17
+      - microsoft-npm-shard-25
     # Any version update waits a week after release; security fixes don't.
     cooldown:
       default-days: 7
