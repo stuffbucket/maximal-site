@@ -12,6 +12,8 @@ export interface CopilotCatalogModel {
   name: string;
   vendor: string;
   family: string | null;
+  type: "chat" | "decisions" | "image";
+  operation: "decisions" | "systemone" | "images" | null;
   description: string | null;
   releaseDate: string | null;
   lastUpdated: string | null;
@@ -36,12 +38,13 @@ export interface CopilotCatalogModel {
 }
 
 export interface CopilotCatalogDocument {
-  schemaVersion: 1;
+  schemaVersion: 2;
   provider: {
     id: string;
     name: string;
     sourceRepository: string;
     upstreamRepository: string;
+    operationSourceRepository: string;
   };
   count: number;
   models: CopilotCatalogModel[];
@@ -75,7 +78,7 @@ export function formatTokensCompact(n: number | null): string {
  */
 export function getEditorialModelGroups(): EditorialVendorGroup[] {
   const { models } = getCopilotCatalog();
-  const sorted = [...models].sort((a, b) => {
+  const sorted = models.filter((model) => model.type === "chat").sort((a, b) => {
     const date = (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "");
     return date || a.name.localeCompare(b.name, "en", { numeric: true });
   });
