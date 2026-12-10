@@ -1,68 +1,104 @@
 # Connect your tools
 
-In the **Integrations** tab, flip a switch to run your coding apps on your GitHub Copilot plan and share Microsoft **Work IQ** across your apps.
+Open **Settings → Integrations** to route coding apps through your GitHub Copilot plan, connect Pi’s model catalog, and give supported apps tools from Microsoft Work IQ or FigJam.
 
-## 1. Turn on your coding apps
+## 1. Turn on Claude Code, Claude Desktop, or Codex
 
-Open maximal and select the **Integrations** tab. Under **Apps**, you&rsquo;ll see switches for the supported tools on your computer:
+Under **Apps**, maximal shows the supported tools it finds on your computer:
 
-![maximal’s Integrations tab showing one-click switches for Claude Code, Claude Desktop, and Codex](../../public/screenshots/apps.png)
+![maximal’s Integrations tab showing connected harnesses for Claude Code, Claude, Codex, and Pi](../../public/screenshots/apps.png)
 
-- **Claude Code** — flip the switch **On**, then open Claude Code and use it normally.
-- **Claude Desktop** — flip the switch **On**, then use Claude Desktop (Cowork mode) and its model picker as usual.
-- **Codex** — flip the switch **On** to set up both the Codex CLI and the **Codex Desktop** app. **Restart Codex and start a new session** after flipping the switch so it picks up the change.
+- **Claude Code** — switch it **On**, then start a new Claude Code session.
+- **Claude Desktop** — switch it **On**, quit and reopen Claude, then use Cowork and the model picker normally.
+- **Codex** — switch it **On** to configure both the Codex CLI and Codex Desktop. Restart Codex and start a new session so it reloads the setting.
 
-### Good to know
+If a tool is not installed, its row offers the official instructions or a copyable install command. On Windows, maximal can install Claude Code through WinGet after asking you first.
 
-- **If a tool isn&rsquo;t installed yet:** its card shows the install command with a **Copy command** button. Install the tool, then click **Re-scan**.
-- **Turning a switch off:** flipping a switch **Off** returns that app to its previous settings.
-- **If an app already has custom settings:** maximal won&rsquo;t overwrite existing custom gateway settings&mdash;instead, the card tells you what conflicted so you can clear it first.
+Turning an integration off restores the settings maximal took ownership of. If an app already has a custom gateway, maximal does not silently overwrite it. Claude Desktop can list its config-library profiles and offer an explicit **Take over** when the current gateway can be preserved safely; unsupported or unreadable conflicts stay untouched and explain what must be cleared first.
 
 ---
 
-## 2. Turn on Work IQ (MCP servers)
+## 2. Connect Pi
 
-Microsoft **Work IQ** lets your coding assistant look up context from your Microsoft 365 account (emails, calendar events, Teams messages, SharePoint docs, and OneDrive files).
+Pi uses its standard custom-provider file rather than a proxy-specific extension.
 
-Instead of setting up Work IQ separately in every app, you can turn it on once in **Integrations → MCP servers** (available on macOS and Linux):
+1. Under **Harnesses**, open **Pi** and click **Connect**.
+2. Review the agent directory. The default is `~/.pi/agent`, or the directory in `PI_CODING_AGENT_DIR`.
+3. Confirm the connection, then open `/model` in Pi and choose a model.
 
-![maximal’s MCP servers section showing Work IQ enabled and shared with Claude Code and Claude Desktop](../../public/screenshots/guide/mcp-servers.png)
+maximal adds and owns only the `maximal` provider in Pi’s `models.json`. It keeps that provider’s models, capabilities, context limits, reasoning levels, and estimated prices current while preserving Pi’s default model, other providers, comments, and unrelated edits. Disconnecting restores the provider that was there before, or removes the one maximal created.
 
-1. Scroll to **MCP servers** in the **Integrations** tab and look under **Available to add**:
-   - **If Work IQ isn&rsquo;t installed yet:** click **Copy command** on the Work IQ card, run the command in your terminal, and click **Re-scan**.
-   - **Once Work IQ is found:** click **Add** and confirm.
-
-![Available to add section showing Work IQ ready to add](../../public/screenshots/guide/mcp-available-to-add.png)
-
-2. Flip the **Work IQ** switch **On**.
-3. Check the apps that should get it (**All apps**, **Claude Code**, or **Claude Desktop**).
+Pi keeps the cached catalog while maximal is closed, but inference still needs maximal running. Older Pi versions may need a restart after connecting; current versions reload when you open `/model`.
 
 ---
 
-## 3. Answer prompts in Requests
+## 3. Turn on Microsoft Work IQ
 
-Sometimes Work IQ (or another MCP server) asks you to fill out a quick form or review a sign-in link during a task. When an app like Claude Desktop can&rsquo;t show that prompt on its own, maximal catches it under **Integrations → Requests** and sends you a notification:
+Microsoft **Work IQ** lets an AI app look up context from your Microsoft 365 account—mail, meetings, chats, files, and people. It is built into maximal, so there is no separate Work IQ program to install.
 
-![maximal’s Requests section showing pending MCP server prompts](../../public/screenshots/guide/mcp-requests.png)
+You need a Microsoft 365 work or school account with a Microsoft 365 Copilot licence, and your organization must approve the Work IQ app.
 
-1. Open **Integrations → Requests** (or click **Answer requests…** from maximal&rsquo;s menu bar or Dock icon).
-2. Click **Answer…** (to fill out a form) or **Review link…** (to open a sign-in link), or click **Decline** before the 5-minute timer expires.
+1. Under **Connectors**, open **Work IQ** and switch it **On**.
+2. Review and **Accept terms**.
+3. Click **Sign in**, finish Microsoft’s browser sign-in within five minutes, and return to maximal.
+4. Under **App permissions**, allow the apps or named connections that should receive Work IQ. Claude Code must already be on under **Apps**.
+5. Start a new session in an app after adding the connector.
 
-![Answering an MCP server form request inside maximal](../../public/screenshots/guide/mcp-request-dialog.png)
+maximal keeps the Microsoft sign-in encrypted, with its key in Keychain on macOS, Credential Manager on Windows, or your desktop keyring on Linux. The sign-in is separate from GitHub Copilot and is never handed to your apps. Turning Work IQ off removes its tools but keeps the sign-in and permission choices.
+
+### Choose access and tool permissions
+
+Connector access has two layers:
+
+- **App permissions** — **Allow**, **Ask**, or **Block** the whole connector for each supported app or named API connection.
+- **Tool permissions** — set each Work IQ tool, or a group of tools, to **Allowed**, **Asks**, or **Blocked**.
+
+Read-only Work IQ tools are allowed by default, delete is blocked, and other tools ask. With **Asks**, Claude Code asks inside its own permission flow; clients that support MCP elicitation show maximal’s question. A client that cannot ask receives a refusal explaining where to allow the tool. Blocked tools stay visible but marked as off, so an assistant can tell you why it cannot call one.
+
+Changes apply immediately. Work IQ offers only the tools your Microsoft 365 organization allows.
 
 ---
 
-## Want to know a bit more?
+## 4. Set up the FigJam agent
 
-- **Where settings are written:** flipping on an app updates `~/.claude/settings.json` (Claude Code), Claude Desktop&rsquo;s local gateway settings, or `~/.codex/config.toml` (Codex CLI and Desktop), and provisions a dedicated local API key for each app.
-- **Connecting `opencode` or custom scripts:** open the **Models & keys** tab to copy maximal&rsquo;s local address (`http://127.0.0.1:4141` for Anthropic-style tools or `http://127.0.0.1:4141/v1` for OpenAI-style tools) and click **+ Add a connection** under **API keys** to create a named key.
-- **Command-line equivalents:** if you installed the CLI, you can toggle apps and MCP servers from the terminal:
-  ```sh
-  maximal app list
-  maximal app claude-code --enable
-  maximal app claude-desktop --enable
-  maximal app codex --enable
+The built-in **FigJam** connector puts an AI panel inside a FigJam board and can let a local coding agent drive that board through the same tools.
 
-  maximal mcp workiq --add
-  maximal mcp workiq --enable
-  ```
+1. Under **Connectors**, open **FigJam**, switch it **On**, and click **Set up the Figma plugin**.
+2. maximal writes a development plugin and shows the path to its `manifest.json`.
+3. In the Figma desktop app, choose **Plugins → Development → Import plugin from manifest…** and select that file.
+4. Run **Maximal Agent (dev)** on a FigJam board. In the panel’s Settings, turn on **Let Claude Code drive this board** if you want local agent access.
+5. Approve the pairing request from maximal’s Integrations page, notification, menu bar, or system tray. Only approve the panel and board you expected.
+
+The panel calls models through maximal. A paired coding agent can read and change the board, so every new panel asks before it connects. The pairing survives maximal restarts; if the preferred bridge port is busy, maximal chooses another and keeps the panel routed through its own local address.
+
+---
+
+## 5. Connect another app or script
+
+For `opencode`, your own app, or another compatible client:
+
+1. Under **Integrations → API keys**, click **+ Add a connection** and name it. A named key stays stable across maximal restarts.
+2. Use the local address shown under **Endpoint**:
+   - Anthropic Messages: `http://127.0.0.1:4141`
+   - OpenAI-compatible routes: `http://127.0.0.1:4141/v1`
+3. If the app supports MCP, add the endpoint shown on a connector’s page and choose that named connection under **App permissions**.
+
+The temporary key displayed beside the endpoint can change when maximal restarts, so use a named connection for saved configuration.
+
+## Command-line equivalents
+
+If you installed the CLI, you can inspect or change integrations without opening Settings:
+
+```sh
+maximal app list
+maximal app claude-code --enable
+maximal app claude-desktop --enable
+maximal app codex --enable
+maximal app pi --enable
+```
+
+`maximal app <name> --disable` restores or removes the routing maximal owns. Use `maximal setup` to test the local connection and `maximal debug` for a secret-safe diagnostic summary.
+
+## Maximal’s own tools
+
+For Claude Code and Claude Desktop, maximal can register a local MCP server named `maximal`. Its `maximal_api` tool is a read-only guide to maximal’s Settings API, including the schemas an agent needs to inspect current settings or manage supported resources such as Modelfiles through HTTP. Under **Connectors → Maximal’s own tools**, choose which supported apps and named connections can see it. Automatic registration for Codex and Copilot CLI is not available yet.
