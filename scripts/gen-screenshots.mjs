@@ -283,16 +283,23 @@ async function openDashboard(page) {
   // The harness intentionally computes relative dates from the current clock.
   // Normalize only those labels so the same fixture produces identical PNGs.
   await frame.evaluate(() => {
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const text = node.textContent?.trim() ?? "";
-      if (/^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM) – (?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM)$/.test(text)) {
-        node.textContent = node.textContent.replace(text, "Wed, 12 AM – Thu, 12 AM");
-      } else if (/^Resets [A-Z][a-z]{2} \d{1,2}$/.test(text)) {
-        node.textContent = node.textContent.replace(text, "Resets Jan 1");
-      }
-    }
+    const replaceSmallestMatch = (pattern, replacement) => {
+      const matches = [...document.querySelectorAll("*")].filter((element) =>
+        pattern.test(element.textContent?.trim() ?? ""),
+      );
+      const target = matches.find((element) =>
+        ![...element.children].some((child) => pattern.test(child.textContent?.trim() ?? "")),
+      );
+      if (target) target.textContent = replacement;
+    };
+    replaceSmallestMatch(
+      /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM) – (?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM)$/,
+      "Wed, 12 AM – Thu, 12 AM",
+    );
+    replaceSmallestMatch(/^Resets [A-Z][a-z]{2} \d{1,2}$/, "Resets Jan 1");
   });
+  await frame.getByText("Wed, 12 AM – Thu, 12 AM", { exact: true }).waitFor();
+  await frame.getByText("Resets Jan 1", { exact: true }).waitFor();
   return { frameEl, frame };
 }
 
