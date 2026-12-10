@@ -9,10 +9,21 @@ on:
         default: "main"
         type: string
       commit_to_branch:
-        description: "Commit updated PNGs back to the current branch"
+        description: "Commit updated PNGs and provenance back to the current branch"
         required: false
         default: false
         type: boolean
+  pull_request:
+    paths:
+      - ".github/workflows/screenshots.yml"
+      - "public/screenshots/**"
+      - "scripts/gen-screenshots.mjs"
+      - "scripts/screenshot-safety.mjs"
+      - "tests/screenshot-safety.test.ts"
+  schedule:
+    - cron: "17 7 * * 1"
+  repository_dispatch:
+    types: [maximal-ui-updated]
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -33,14 +44,37 @@ jobs:
       # v1.52.0-noble, pinned by digest.
       image: mcr.microsoft.com/playwright@sha256:a021500a801bab0611049217ffad6b9697d827205c15babb86a53bc1a61c02d5
       options: --ipc=host
-    env:
-      MAXIMAL_REF: ${{ inputs.maximal_ref || 'main' }}
     steps:
       - name: Checkout maximal-site
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: maximal-site
           persist-credentials: false
+
+      - name: Choose Maximal source
+        working-directory: maximal-site
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SHA: ${{ github.event.client_payload.maximal_sha }}
+          MANUAL_REF: ${{ inputs.maximal_ref }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request)
+              ref=$(node -p "require('./public/screenshots/manifest.json').maximal.sha")
+              ;;
+            repository_dispatch)
+              ref="$DISPATCH_SHA"
+              ;;
+            workflow_dispatch)
+              ref="${MANUAL_REF:-main}"
+              ;;
+            *)
+              ref=main
+              ;;
+          esac
+          test -n "$ref"
+          echo "MAXIMAL_REF=$ref" >> "$GITHUB_ENV"
+          echo "Capturing Maximal $ref"
 
       - name: Checkout stuffbucket/maximal
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,7 +102,7 @@ jobs:
 
       # The Playwright client matching the container's browsers, installed
       # through the registry proxy (this repository's .npmrc).
-      - name: Install Playwright JS client in temp directory (uses container browsers)
+      - name: Install Playwright JS client in temp directory
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: |
@@ -78,24 +112,36 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-save --ignore-scripts playwright@1.52.0
 
-      - name: Capture PII-safe screenshots from UI harness
+      - name: Test screenshot safety policy
+        working-directory: maximal-site
+        run: bun test tests/screenshot-safety.test.ts
+
+      - name: Capture from isolated synthetic scenarios
         working-directory: maximal-site
         env:
           MAXIMAL_DIR: ${{ github.workspace }}/maximal
           NODE_PATH: /tmp/pw-runner/node_modules
         run: node scripts/gen-screenshots.mjs
 
-      - name: Upload screenshots artifact
+      # Upload before the drift check, so a failed scheduled or PR run still
+      # has inspectable PNGs and provenance.
+      - name: Upload screenshots and provenance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maximal-site-screenshots
           path: |
             maximal-site/public/screenshots/*.png
             maximal-site/public/screenshots/guide/*.png
+            maximal-site/public/screenshots/manifest.json
           if-no-files-found: error
 
+      - name: Verify committed screenshots are current
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        working-directory: maximal-site
+        run: git diff --exit-code -- public/screenshots/
+
   commit:
-    if: ${{ inputs.commit_to_branch }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.commit_to_branch }}
     needs: capture
     runs-on: ubuntu-latest
     timeout-minutes: 5

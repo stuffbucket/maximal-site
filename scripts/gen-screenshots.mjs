@@ -13,11 +13,26 @@
  * switcher pill before capturing.
  */
 
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { dirname, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import {
+  assertPublicScreenshotText,
+  isolatedScreenshotEnvironment,
+  sensitiveEnvironmentValues,
+} from "./screenshot-safety.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE_ROOT = resolve(HERE, "..");
@@ -54,6 +69,7 @@ const playwrightPkg = (() => {
 const { chromium } = playwrightPkg;
 const HARNESS_PORT = Number(process.env.HARNESS_PORT ?? 4789);
 const BASE_URL = `http://127.0.0.1:${HARNESS_PORT}`;
+const SENSITIVE_VALUES = sensitiveEnvironmentValues();
 
 const OUT_LANDING = resolve(SITE_ROOT, "public/screenshots");
 const OUT_GUIDE = resolve(SITE_ROOT, "public/screenshots/guide");
@@ -113,22 +129,28 @@ const OCTOCAT_AVATAR_BODY = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
   <path d="M26 112c6-22 22-34 38-34s32 12 38 34" fill="#7fc1d2"/>
 </svg>`;
 
-async function openSurface(page, { scenario, urlPath, tabHash, theme = "dark", customRoutes }) {
+async function installNetworkPolicy(page) {
+  await page.route("**/*", (route) => {
+    const requestUrl = route.request().url();
+    const url = new URL(requestUrl);
+    if (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) {
+      return route.continue();
+    }
+    if (/^https:\/\/github\.com\/.*\.png(?:\?.*)?$/.test(requestUrl)) {
+      return route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: OCTOCAT_AVATAR_BODY,
+      });
+    }
+    console.error(`✗ blocked external screenshot request: ${url.origin}${url.pathname}`);
+    return route.abort("blockedbyclient");
+  });
+}
+
+async function openSurface(page, { scenario, urlPath, tabHash, theme = "dark" }) {
   await setScenario(scenario);
-
-  // Stub external GitHub avatar fetches with a deterministic local SVG so the
-  // container needs no internet access and never leaks external state.
-  await page.route(/github\.com\/.*\.png/, (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "image/svg+xml",
-      body: OCTOCAT_AVATAR_BODY,
-    }),
-  );
-
-  if (customRoutes) {
-    await customRoutes(page);
-  }
+  await installNetworkPolicy(page);
 
   // Pre-seed localStorage so the unified window opens the requested tab without
   // the first-run unauthenticated override hijacking non-Account tabs.
@@ -158,6 +180,47 @@ async function openSurface(page, { scenario, urlPath, tabHash, theme = "dark", c
 
   await page.evaluate(() => document.fonts?.ready);
   await page.waitForTimeout(500);
+}
+
+async function assertFrameSafe(frame) {
+  const rendered = await frame.evaluate(() => {
+    const visible = (element) => {
+      const style = getComputedStyle(element);
+      return element.getClientRects().length > 0
+        && style.display !== "none"
+        && style.visibility !== "hidden";
+    };
+    const attributes = [];
+    for (const element of document.querySelectorAll("*")) {
+      if (!visible(element)) continue;
+      for (const name of [
+        "alt",
+        "aria-label",
+        "href",
+        "placeholder",
+        "src",
+        "title",
+        "value",
+      ]) {
+        const value = element.getAttribute(name);
+        if (value) attributes.push(`${name}=${value}`);
+      }
+    }
+    return {
+      text: document.body?.innerText ?? "",
+      attributes: attributes.join("\n"),
+    };
+  });
+
+  const source = new URL(frame.url()).pathname || "document";
+  assertPublicScreenshotText(`${rendered.text}\n${rendered.attributes}`, {
+    source,
+    sensitiveValues: SENSITIVE_VALUES,
+  });
+}
+
+async function assertPageSafe(page) {
+  for (const frame of page.frames()) await assertFrameSafe(frame);
 }
 
 /**
@@ -207,197 +270,6 @@ async function contentClip(page) {
  * - Landing screenshots (`public/screenshots/*.png`)
  * - Guide screenshots (`public/screenshots/guide/*.png`)
  */
-const APPS_CONNECTED = {
-  apps: [
-    {
-      id: "claude-code",
-      name: "Claude Code",
-      kind: "config",
-      enabled: true,
-      status: "ready",
-      installs: [{ path: "/Users/you/.local/bin/claude", version: "2.1.195", source: "local-bin" }],
-      install: null,
-      conflict: null,
-    },
-    {
-      id: "claude-desktop",
-      name: "Claude Desktop",
-      kind: "config",
-      enabled: true,
-      status: "ready",
-      installs: [{ path: "/Applications/Claude.app", version: "1.2.0", source: "unknown" }],
-      install: null,
-      conflict: null,
-    },
-    {
-      id: "codex",
-      name: "Codex",
-      kind: "config",
-      enabled: true,
-      status: "ready",
-      installs: [
-        {
-          kind: "cli",
-          path: "/Users/you/.local/bin/codex",
-          version: null,
-          source: "local-bin",
-        },
-        {
-          kind: "desktop",
-          path: "/Applications/Codex.app",
-          version: null,
-          source: "unknown",
-        },
-      ],
-      install: null,
-      conflict: null,
-    },
-    {
-      id: "pi",
-      name: "Pi",
-      kind: "config",
-      enabled: true,
-      status: "ready",
-      installs: [
-        {
-          kind: "cli",
-          path: "/Users/you/.local/bin/pi",
-          version: "0.52.9",
-          source: "local-bin",
-        },
-      ],
-      install: null,
-      config_directory: "/Users/you/.pi/agent",
-      conflict: null,
-    },
-    {
-      id: "copilot-cli",
-      name: "Copilot CLI",
-      kind: "coming-soon",
-      enabled: false,
-      status: "coming-soon",
-      installs: [],
-      install: null,
-      conflict: null,
-    },
-  ],
-};
-
-const COPILOT_CATALOG = JSON.parse(
-  readFileSync(resolve(SITE_ROOT, "public/models/copilot.json"), "utf8"),
-);
-
-/** The Models section's fixture. The public editorial catalog contains chat
- * models; the operation models below come from Maximal's own UI harness so the
- * capture preserves the real chat / decisions / embeddings / image groups. */
-const CHAT_MODELS = [...COPILOT_CATALOG.models]
-  .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
-  .map((m) => ({
-    id: m.id,
-    name: m.name,
-    vendor: m.vendor,
-    family: m.family ?? m.id,
-    type: "chat",
-    preview: false,
-    context_window_tokens: m.limits?.contextTokens ?? null,
-    max_output_tokens: m.limits?.outputTokens ?? null,
-    capabilities: {
-      vision: Boolean(m.capabilities?.vision),
-      tool_calls: Boolean(m.capabilities?.toolCalls),
-      streaming: true,
-      reasoning: Boolean(m.capabilities?.reasoning),
-    },
-  }));
-
-const OPERATION_MODELS = [
-  ["gpt-6-luna-decisions", "GPT-6 Luna Decisions", "OpenAI", "decisions"],
-  ["microsoft-decision-1", "Microsoft Decision 1", "Microsoft", "decisions"],
-  ["text-embedding-3-small", "Embedding V3 small", "Azure OpenAI", "embeddings"],
-  ["gpt-image-2.5-flare", "GPT Image 2.5 Flare", "OpenAI", "image"],
-].map(([id, name, vendor, type]) => ({
-  id,
-  name,
-  vendor,
-  family: id,
-  type,
-  preview: false,
-  context_window_tokens: null,
-  max_output_tokens: null,
-  capabilities: {
-    vision: false,
-    tool_calls: false,
-    streaming: false,
-    reasoning: false,
-  },
-}));
-
-const autoOption = (id) => CHAT_MODELS.find((model) => model.id === id);
-const automatic = (effective, reason) => ({
-  configured: null,
-  effective,
-  source: "automatic",
-  status: "ready",
-  reason,
-});
-const REFRESHED_MODELS = {
-  count: CHAT_MODELS.length + OPERATION_MODELS.length,
-  models: [...CHAT_MODELS, ...OPERATION_MODELS],
-  claude_code_auto: {
-    applied: true,
-    options: CHAT_MODELS.map(({ id, name, vendor, preview }) => ({ id, name, vendor, preview })),
-    classifier_options: CHAT_MODELS
-      .filter((model) => model.capabilities.tool_calls)
-      .map(({ id, name, vendor, preview }) => ({ id, name, vendor, preview })),
-    fast: automatic(autoOption("claude-haiku-5.5")?.id ?? CHAT_MODELS[0].id, "haiku"),
-    capable: automatic(autoOption("claude-sonnet-5.5")?.id ?? CHAT_MODELS[0].id, "sonnet"),
-    classifier: automatic(autoOption("gpt-6.1-sol")?.id ?? CHAT_MODELS[0].id, "gpt"),
-  },
-};
-
-const MODELFILES = {
-  folder: "/Users/you/.local/share/maximal/models",
-  files: [
-    {
-      name: "fast-review",
-      file: "/Users/you/.local/share/maximal/models/fast-review.Modelfile",
-      disabled: false,
-      text: "FROM gpt-5.4\\nPARAMETER reasoning_effort low\\nPARAMETER num_ctx 200k\\n",
-      state: "active",
-      policy: "warn",
-      from: "gpt-5.4",
-      aliases: ["review"],
-      warnings: [],
-    },
-    {
-      name: "opus-long",
-      file: "/Users/you/.local/share/maximal/models/disabled/opus-long.Modelfile",
-      disabled: true,
-      text: "FROM claude-opus-5.5\\nPARAMETER num_ctx 1m\\n",
-      state: "disabled",
-      policy: "warn",
-      from: "claude-opus-5.5",
-      aliases: [],
-    },
-  ],
-};
-
-const routeModels = async (page) => {
-  await page.route("**/settings/api/models", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ ...REFRESHED_MODELS, loaded_at: new Date().toISOString() }),
-    }),
-  );
-  await page.route("**/settings/api/modelfiles**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(MODELFILES),
-    }),
-  );
-};
-
 /** Open the Dashboard tab on "1 day" (the replay's totals are today-so-far
  *  figures) and return its frame once rendered. */
 async function openDashboard(page) {
@@ -443,15 +315,6 @@ const SHOTS = [
     tabHash: "integrations",
     section: "apps",
     fit: true,
-    customRoutes: async (page) => {
-      await page.route("**/settings/api/apps", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(APPS_CONNECTED),
-        }),
-      );
-    },
   },
 
   // 4. Landing: Models, the whole catalog
@@ -459,12 +322,11 @@ const SHOTS = [
     name: "models.png",
     outDir: OUT_LANDING,
     viewport: { width: COLUMN_WIDTH, height: 4000 },
-    scenario: "signed-in",
+    scenario: "modelfiles-twins",
     urlPath: "/ui/settings/",
     tabHash: "models",
     section: "models",
     fit: true,
-    customRoutes: routeModels,
   },
 
   // 5. Guide: Account connected + multi-account switcher ("Switch to")
@@ -488,16 +350,82 @@ const SHOTS = [
   },
 ];
 
+function gitHead(directory) {
+  const result = spawnSync("git", ["-C", directory, "rev-parse", "HEAD"], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    throw new Error(`Could not read the git revision for ${directory}.`);
+  }
+  return result.stdout.trim();
+}
+
+function writeScreenshotManifest(shots) {
+  const generator = readFileSync(fileURLToPath(import.meta.url));
+  const safetyPolicy = readFileSync(resolve(HERE, "screenshot-safety.mjs"));
+  const manifest = {
+    schema: 1,
+    maximal: {
+      repository: "stuffbucket/maximal",
+      sha: gitHead(MAXIMAL_DIR),
+    },
+    generator: {
+      sha256: createHash("sha256").update(generator).digest("hex"),
+      safetySha256: createHash("sha256").update(safetyPolicy).digest("hex"),
+    },
+    safety: {
+      backend: "mock-ui-harness",
+      environment: "temporary-user-directories",
+      fixtureSource: "maximal/scripts/ui-harness-fixtures.ts",
+      network: "loopback-only",
+      preflight: "visible-dom-and-attributes",
+    },
+    captures: shots.map((shot) => ({
+      file: relative(SITE_ROOT, resolve(shot.outDir, shot.name)),
+      scenario: shot.scenario,
+      path: shot.urlPath,
+      hash: shot.tabHash ?? null,
+      section: shot.section ?? null,
+      viewport: shot.viewport,
+      output: shot.output,
+      deviceScaleFactor: 2,
+      theme: "dark",
+      reducedMotion: true,
+    })),
+  };
+  const outPath = resolve(OUT_LANDING, "manifest.json");
+  writeFileSync(outPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`✓ wrote ${relative(SITE_ROOT, outPath)} (Maximal ${manifest.maximal.sha.slice(0, 8)})`);
+}
+
 async function main() {
+  const sandboxDir = mkdtempSync(resolve(tmpdir(), "maximal-site-screenshots-"));
+  for (const path of [
+    ".cache",
+    ".claude",
+    ".codex",
+    ".config",
+    ".local/share/maximal",
+    ".pi/agent",
+    "AppData/Local",
+    "AppData/Roaming",
+    "tmp",
+  ]) {
+    mkdirSync(resolve(sandboxDir, path), { recursive: true });
+  }
+  const isolatedEnv = isolatedScreenshotEnvironment(sandboxDir);
+
   console.log(`→ Starting Maximal UI harness from ${MAXIMAL_DIR} on port ${HARNESS_PORT}...`);
   const harness = spawn(
     "bun",
     ["scripts/ui-harness.ts", "--port", String(HARNESS_PORT)],
     {
       cwd: MAXIMAL_DIR,
+      env: isolatedEnv,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  const harnessExited = new Promise((resolveExit) => harness.once("exit", resolveExit));
 
   harness.stderr.on("data", (chunk) => {
     process.stderr.write(chunk);
@@ -505,8 +433,9 @@ async function main() {
 
   try {
     await waitForHarness();
-    const browser = await chromium.launch();
-    // SHOTS_ONLY=app-dashboard.png,apps.png captures a subset.
+    const browser = await chromium.launch({ env: isolatedEnv });
+    // SHOTS_ONLY=app-dashboard.png,apps.png captures a subset without replacing
+    // the full provenance manifest.
     const only = (process.env.SHOTS_ONLY ?? "").split(",").filter(Boolean);
     const shots = only.length ? SHOTS.filter((s) => only.includes(s.name)) : SHOTS;
     try {
@@ -525,20 +454,28 @@ async function main() {
         if (shot.afterLoad) {
           await shot.afterLoad(page);
         }
+        await assertPageSafe(page);
         const outPath = resolve(shot.outDir, shot.name);
         const clip = shot.fit ? await contentClip(page) : undefined;
         await page.screenshot({ path: outPath, clip });
         const size = clip ?? shot.viewport;
+        shot.output = { width: size.width * 2, height: size.height * 2 };
         console.log(
           `✓ wrote ${outPath.replace(SITE_ROOT + "/", "")} (${size.width * 2}×${size.height * 2} @2x)`,
         );
         await context.close();
       }
+      if (!only.length) writeScreenshotManifest(shots);
     } finally {
       await browser.close();
     }
   } finally {
     harness.kill("SIGTERM");
+    await Promise.race([
+      harnessExited,
+      new Promise((resolveTimeout) => setTimeout(resolveTimeout, 2_000)),
+    ]);
+    rmSync(sandboxDir, { recursive: true, force: true });
   }
 }
 

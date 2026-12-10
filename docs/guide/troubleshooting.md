@@ -33,7 +33,7 @@ Open **Integrations → Connectors → Work IQ**. The status explains what&rsquo
 
 ## Work IQ&rsquo;s tools don&rsquo;t show up in Claude Code
 
-- **Check the app:** on the Work IQ page, make sure **Claude Code** is checked under **Connect to apps**, and that **Claude Code** is switched on under **Apps**.
+- **Check App permissions:** on the Work IQ page, make sure **Claude Code** is allowed under **App permissions**, and that **Claude Code** is switched on under **Apps**.
 - **Start a new Claude Code session:** Claude Code picks up Work IQ in sessions started after you turn it on.
 - **If the page says Claude Code already has its own Work IQ:** maximal doesn&rsquo;t add a second one. Remove the other Work IQ server or plugin from Claude Code to use maximal&rsquo;s.
 

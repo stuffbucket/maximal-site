@@ -2,10 +2,19 @@
 // Editorial intro + Copilot model specimens (from public/models/copilot.json)
 // + a 12-column bento grid built from real maximal captures. No mocked-up
 // third-party app UI.
+import screenshotManifest from "../../../public/screenshots/manifest.json";
 import BrandInitial from "../BrandInitial.astro";
 import { getEditorialModelGroups } from "../../lib/copilot-models";
 
 const groups = getEditorialModelGroups();
+const screenshotSize = (file: string) => {
+  const capture = screenshotManifest.captures.find((item) => item.file === file);
+  if (!capture?.output) throw new Error(`Missing screenshot dimensions for ${file}`);
+  return capture.output;
+};
+const dashboardSize = screenshotSize("public/screenshots/app-dashboard.png");
+const appsSize = screenshotSize("public/screenshots/apps.png");
+const modelsSize = screenshotSize("public/screenshots/models.png");
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const shotDashboard = `${base}/screenshots/app-dashboard.png`;
 const shotApps = `${base}/screenshots/apps.png`;
@@ -52,8 +61,8 @@ const familyIcons: Record<string, string> = {
             <img
               src={shotDashboard}
               alt="maximal’s usage dashboard showing Copilot quotas, the live token rate, and today’s token usage by model"
-              width="2000"
-              height="1440"
+              width={dashboardSize.width}
+              height={dashboardSize.height}
               loading="eager"
               fetchpriority="high"
               decoding="async"
@@ -197,12 +206,15 @@ const familyIcons: Record<string, string> = {
             gets a managed provider that preserves its other settings.
           </p>
         </div>
-        <figure class="appshot__frame appshot__frame--crop">
+        <figure
+          class="appshot__frame appshot__frame--crop"
+          style={`--shot-aspect: ${appsSize.width} / ${appsSize.height}`}
+        >
           <img
             src={shotApps}
-            alt="maximal’s Integrations settings with Claude Code, Claude, Codex, and Pi connected"
-            width="1408"
-            height="1200"
+            alt="maximal’s Integrations settings listing Claude Code, Claude, Codex CLI, Copilot CLI, ChatGPT, and Pi with their current status"
+            width={appsSize.width}
+            height={appsSize.height}
             loading="lazy"
             decoding="async"
           />
@@ -222,8 +234,8 @@ const familyIcons: Record<string, string> = {
           <img
             src={shotModels}
             alt="maximal’s Models settings showing automatic aliases, Modelfiles, applicable rules, and chat, decision, embedding, and image model groups"
-            width="1408"
-            height="2844"
+            width={modelsSize.width}
+            height={modelsSize.height}
             loading="lazy"
             decoding="async"
           />
@@ -1025,7 +1037,7 @@ const familyIcons: Record<string, string> = {
   /* Settings captures share the data cards' proportions; taller ones are
      cropped from the bottom. */
   .appshot__frame--crop {
-    aspect-ratio: 1408 / 1200;
+    aspect-ratio: var(--shot-aspect);
   }
 
   .appshot__frame--scroll {
