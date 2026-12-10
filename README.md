@@ -22,6 +22,14 @@ to the preview at mxml.app (the Pages deploy passes the origin and base its
 Pages settings report); `SITE_URL=https://mxml.sh pnpm run build` builds for
 mxml.sh.
 
+## Screenshots
+
+`pnpm run screenshots` captures Maximal's real UI from named synthetic harness
+scenarios. CI isolates user directories, blocks external network requests, scans
+the rendered DOM for PII and credentials, records the exact Maximal commit in a
+provenance manifest, and fails when committed images drift. See
+[`docs/screenshots.md`](docs/screenshots.md).
+
 ## How mxml.sh is published
 
 mxml.sh stays stuffbucket/maximal's Pages site, because maximal's release

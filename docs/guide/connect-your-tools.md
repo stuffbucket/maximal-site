@@ -6,7 +6,7 @@ Open **Settings → Integrations** to route coding apps through your GitHub Copi
 
 Under **Apps**, maximal shows the supported tools it finds on your computer:
 
-![maximal’s Integrations tab showing connected harnesses for Claude Code, Claude, Codex, and Pi](../../public/screenshots/apps.png)
+![maximal’s Integrations tab listing Claude Code, Claude, Codex CLI, Copilot CLI, ChatGPT, and Pi with their current connection status](../../public/screenshots/apps.png)
 
 - **Claude Code** — switch it **On**, then start a new Claude Code session.
 - **Claude Desktop** — switch it **On**, quit and reopen Claude, then use Cowork and the model picker normally.

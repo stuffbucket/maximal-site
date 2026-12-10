@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "maximal": {
+    "repository": "stuffbucket/maximal",
+    "sha": "c523a3c4968772dbb0e4205606c1b8e6fee58eb4"
+  },
+  "generator": {
+    "sha256": "3349535fedd01dda0930872406c3edbd54268caf74dd29c548665c0b5ec72215",
+    "safetySha256": "9d3d514cf18b8695e72c8d9e22c172f05edda6c9508994c6cf7e4d90f33733b6"
+  },
+  "safety": {
+    "backend": "mock-ui-harness",
+    "environment": "temporary-user-directories",
+    "fixtureSource": "maximal/scripts/ui-harness-fixtures.ts",
+    "network": "loopback-only",
+    "preflight": "visible-dom-and-attributes"
+  },
+  "captures": [
+    {
+      "file": "public/screenshots/app-dashboard.png",
+      "scenario": "connector-activity",
+      "path": "/ui/settings/",
+      "hash": "dashboard",
+      "section": null,
+      "viewport": {
+        "width": 1000,
+        "height": 720
+      },
+      "output": {
+        "width": 2000,
+        "height": 1440
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    },
+    {
+      "file": "public/screenshots/account-signin.png",
+      "scenario": "signed-out",
+      "path": "/ui/settings/",
+      "hash": "account",
+      "section": null,
+      "viewport": {
+        "width": 1000,
+        "height": 640
+      },
+      "output": {
+        "width": 2000,
+        "height": 1280
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    },
+    {
+      "file": "public/screenshots/apps.png",
+      "scenario": "signed-in",
+      "path": "/ui/settings/",
+      "hash": "integrations",
+      "section": "apps",
+      "viewport": {
+        "width": 704,
+        "height": 1400
+      },
+      "output": {
+        "width": 1408,
+        "height": 1314
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    },
+    {
+      "file": "public/screenshots/models.png",
+      "scenario": "modelfiles-twins",
+      "path": "/ui/settings/",
+      "hash": "models",
+      "section": "models",
+      "viewport": {
+        "width": 704,
+        "height": 4000
+      },
+      "output": {
+        "width": 1408,
+        "height": 2844
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    },
+    {
+      "file": "public/screenshots/guide/account-connected.png",
+      "scenario": "signed-in",
+      "path": "/ui/settings/",
+      "hash": "account",
+      "section": null,
+      "viewport": {
+        "width": 960,
+        "height": 640
+      },
+      "output": {
+        "width": 1920,
+        "height": 1280
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    },
+    {
+      "file": "public/screenshots/guide/appearance.png",
+      "scenario": "signed-in",
+      "path": "/ui/settings/",
+      "hash": "appearance",
+      "section": null,
+      "viewport": {
+        "width": 960,
+        "height": 480
+      },
+      "output": {
+        "width": 1920,
+        "height": 960
+      },
+      "deviceScaleFactor": 2,
+      "theme": "dark",
+      "reducedMotion": true
+    }
+  ]
+}
