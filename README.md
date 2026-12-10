@@ -26,8 +26,9 @@ mxml.sh.
 
 `pnpm run screenshots` captures Maximal's real UI from named synthetic harness
 scenarios. CI isolates user directories, blocks external network requests, scans
-the rendered DOM for PII and credentials, records the exact Maximal commit in a
-provenance manifest, and fails when committed images drift. See
+the rendered DOM for PII and credentials, resolves the ref in
+`.github/screenshot-source.json`, records its exact commit in a provenance
+manifest, and fails when committed images drift. See
 [`docs/screenshots.md`](docs/screenshots.md).
 
 ## How mxml.sh is published

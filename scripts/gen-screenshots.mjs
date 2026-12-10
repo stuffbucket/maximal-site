@@ -270,6 +270,31 @@ async function contentClip(page) {
  * - Landing screenshots (`public/screenshots/*.png`)
  * - Guide screenshots (`public/screenshots/guide/*.png`)
  */
+async function replaceVisibleText(context, pattern, replacement) {
+  return context.evaluate(
+    ({ source, replacement }) => {
+      const pattern = new RegExp(source);
+      const visible = (element) => {
+        const style = getComputedStyle(element);
+        return element.getClientRects().length > 0
+          && style.display !== "none"
+          && style.visibility !== "hidden";
+      };
+      const matches = [...document.querySelectorAll("*")].filter((element) =>
+        visible(element) && pattern.test(element.textContent?.trim() ?? ""),
+      );
+      const target = matches.find((element) =>
+        ![...element.children].some(
+          (child) => visible(child) && pattern.test(child.textContent?.trim() ?? ""),
+        ),
+      );
+      if (target) target.textContent = replacement;
+      return Boolean(target);
+    },
+    { source: pattern.source, replacement },
+  );
+}
+
 /** Open the Dashboard tab on "1 day" (the replay's totals are today-so-far
  *  figures) and return its frame once rendered. */
 async function openDashboard(page) {
@@ -280,6 +305,21 @@ async function openDashboard(page) {
   const dayBtn = await page.$('[data-dashboard-period="day"]');
   if (dayBtn) await dayBtn.click();
   await page.waitForTimeout(400);
+  // The harness intentionally computes relative dates from the current clock.
+  // The range lives in the shell; the provider reset lives in the dashboard frame.
+  const range = await replaceVisibleText(
+    page,
+    /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM) – (?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM)$/,
+    "Wed, 12 AM – Thu, 12 AM",
+  );
+  const reset = await replaceVisibleText(
+    frame,
+    /^Resets [A-Z][a-z]{2} \d{1,2}$/,
+    "Resets Jan 1",
+  );
+  if (!range || !reset) {
+    throw new Error("Could not normalize the visible dashboard date labels.");
+  }
   return { frameEl, frame };
 }
 

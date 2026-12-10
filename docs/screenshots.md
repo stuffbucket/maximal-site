@@ -4,9 +4,10 @@ The site captures Maximal's real Settings and Dashboard UI against Maximal's syn
 
 ## Source of truth
 
+- `.github/screenshot-source.json` names the repository and ref to track. Use `main` for its moving HEAD, a tag for a release line, or a full commit SHA to pin captures.
 - Maximal owns UI state and sample data in `scripts/ui-harness-fixtures.ts`.
 - `scripts/gen-screenshots.mjs` selects named harness scenarios; it does not maintain replacement Settings API payloads.
-- `public/screenshots/manifest.json` records the exact Maximal commit, scenario, route, viewport, and safety policy for every committed capture.
+- `public/screenshots/manifest.json` records the exact resolved commit, scenario, route, viewport, and safety policy for every committed capture.
 - Storybook remains useful for isolated component states. Full-page site captures come from the integrated UI harness.
 
 ## Safety boundary
@@ -16,8 +17,9 @@ The generator:
 1. starts Maximal and Chromium with temporary home, app-data, Claude, Codex, Pi, and Maximal directories;
 2. passes neither inherited credentials nor API tokens into those processes;
 3. allows browser requests only to the loopback harness, replacing the fixture GitHub avatar with an inline SVG and blocking every other external request;
-4. scans visible text and attributes in every frame for unapproved emails, home-directory names, production-shaped tokens, and sensitive values inherited by the calling shell;
-5. writes deterministic provenance alongside the PNGs.
+4. normalizes the harness's clock-relative dashboard labels to fixed synthetic examples;
+5. scans visible text and attributes in every frame for unapproved emails, home-directory names, production-shaped tokens, and sensitive values inherited by the calling shell;
+6. writes deterministic provenance alongside the PNGs.
 
 The fixture vocabulary uses public sample identities (`octocat`, `hubot`, `monalisa`), reserved/sample organizations, and explicit placeholder paths such as `/Users/you`. Do not add production logs, databases, screenshots, uploaded files, or copied session content to a scenario.
 
@@ -35,11 +37,10 @@ A full run rewrites `public/screenshots/manifest.json`. `SHOTS_ONLY=apps.png,mod
 
 ## CI behavior
 
-`.github/workflows/screenshots.yml` runs in four ways:
+`.github/workflows/screenshots.yml` runs in three ways:
 
-- manually, optionally committing regenerated assets;
-- on pull requests that touch screenshot generation or committed captures;
-- weekly against Maximal `main` to detect drift;
-- on a `maximal-ui-updated` repository dispatch carrying `client_payload.maximal_sha`.
+- manually, optionally overriding the configured ref and committing regenerated assets;
+- on pull requests that touch screenshot generation, its source pointer, or committed captures;
+- daily against the repository and ref in `.github/screenshot-source.json`.
 
-Pull requests replay the exact Maximal SHA recorded in the committed manifest, so an unrelated Maximal merge cannot make an in-flight site PR flaky. Weekly runs use Maximal `main`, and dispatches use the SHA in their payload. Each fails when regeneration changes a committed screenshot or its provenance. The generated artifact is uploaded before that comparison so the image diff remains available for review.
+Pull requests replay the exact SHA recorded in the committed manifest, so a moving source branch cannot make an in-flight site PR flaky. Daily runs resolve the configured ref and record that SHA in the Actions summary. A source-SHA change alone is not screenshot drift; the run fails only when rendered images, dimensions, scenarios, or safety/generator provenance change. The generated artifact is uploaded before that comparison so the image diff remains available for review.
