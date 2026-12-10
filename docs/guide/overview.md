@@ -1,30 +1,36 @@
 # What is maximal?
 
-maximal is an app for macOS, Windows, and Linux that lets you run **Claude Code**, **Claude Desktop**, and **OpenAI Codex** on the models included in your **GitHub Copilot** subscription.
+maximal is a local app for macOS, Windows, and Linux that brings the models in your **GitHub Copilot** subscription to **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Pi**, and software you build yourself.
 
-If you or your employer already pay for GitHub Copilot, you can use those tools without buying separate Anthropic or OpenAI subscriptions. You can also turn on Microsoft **Work IQ** once in maximal to share Microsoft 365 context across your apps.
+It also gives you one place to watch live sessions, understand token and estimated-cost usage, create spending rules, define reusable model setups, and connect external tools such as Microsoft **Work IQ** and the built-in **FigJam** agent.
 
 ## What you need
 
 - **An active GitHub Copilot plan** (Individual, Business, or Enterprise).
-- **macOS (Apple Silicon)**, **Windows 10/11 (64-bit)**, or **Linux** (Debian 13, Ubuntu 24.04, or Ubuntu 26.04).
-- One or more tools you want to use: **Claude Code**, **Claude Desktop**, **Codex**, or **Work IQ**.
+- **macOS on Apple Silicon**, **Windows 10/11 64-bit**, or **Linux** (Debian 13, Ubuntu 24.04, or Ubuntu 26.04).
+- At least one app or API client you want to route through maximal.
+- Optional: a Microsoft 365 work or school account with Microsoft 365 Copilot for Work IQ, or the Figma desktop app for the FigJam agent.
 
 ## How setup works
 
-1. **[Install maximal](./install.md).** Download the desktop app on macOS or Windows, or install it from maximal's apt repository on Linux.
-2. **[Sign in to GitHub](./connect-copilot.md).** On the **Account** tab, connect your GitHub account with one click if you already use the GitHub CLI, or sign in with a short browser code.
-3. **[Turn on your apps and Work IQ](./connect-your-tools.md).** On the **Integrations** tab:
-   - Under **Apps**, flip on the switches for **Claude Code**, **Claude Desktop**, and **Codex**.
-   - Under **MCP servers**, add **Work IQ** and flip it on to share it across Claude Code and Claude Desktop.
-   - Under **Requests**, answer form or sign-in link prompts when an app like Claude Desktop cannot show them directly.
+1. **[Install maximal](./install.md).** Download the desktop app on macOS or Windows, or install it from maximal’s apt repository on Linux.
+2. **[Connect GitHub Copilot](./connect-copilot.md).** Reuse a GitHub CLI login or sign in with a short browser code.
+3. **[Connect your tools](./connect-your-tools.md).** Turn on Claude Code, Claude Desktop, or Codex; connect Pi; and add the connectors you want.
+4. **[Choose models or create Modelfiles](./models-and-modelfiles.md).** Use the live Copilot catalog as-is, map common aliases, or give a model your own stable name and settings.
+5. **[Watch usage and set rules](./usage-and-settings.md).** See active sessions and provider allowances, then add warnings or hard limits if you want them.
 
-The first time a request goes through maximal, you&rsquo;ll get a one-time notification confirming that your tool is connected.
+The first time a client sends a request through maximal, a one-time notification confirms that it is connected.
 
 ---
 
-## Want to know a bit more?
+## What maximal provides
 
-Behind the scenes, maximal runs a small local server on your computer (`http://127.0.0.1:4141`). When you flip a switch in **Integrations**, maximal points that tool&rsquo;s local settings at maximal and translates its requests to your GitHub Copilot plan. Turning the switch off restores your previous settings.
+- **One local API:** Anthropic Messages, OpenAI Responses, Chat Completions, embeddings, image generation and editing, and decision capabilities are served from `127.0.0.1:4141` as the selected Copilot models support them.
+- **Reversible integrations:** maximal changes only the app configuration it owns and restores it when you disconnect.
+- **A current model catalog:** connected apps receive model capabilities, context windows, reasoning levels, and estimated prices in the shape they understand.
+- **Modelfiles:** Ollama-format files can name a Copilot model, set effort and context, add system instructions and examples, and expose aliases to every app.
+- **Live visibility:** the Dashboard shows provider quotas, token flow, cache state, active sessions, connector calls, and historical usage without recording prompt contents.
+- **Spending rules:** warn, ask, pause, or refuse matching requests using scopes, schedules, model filters, and your recorded usage.
+- **Built-in connectors and tools:** Work IQ, the FigJam agent, and maximal’s own Settings API guide run locally under per-app and per-tool permissions.
 
-If you want to connect another tool manually (like `opencode` or your own scripts), or prefer using the command line (`brew install stuffbucket/tap/maximal`), see the bottom of [Connect your tools](./connect-your-tools.md) and [How maximal works](./how-it-works.md).
+Behind the scenes, maximal translates each local request into the API GitHub Copilot exposes for the selected model. Your GitHub and Microsoft sign-ins stay with maximal rather than being copied into connected apps.

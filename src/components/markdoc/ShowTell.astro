@@ -3,91 +3,14 @@
 // + a 12-column bento grid built from real maximal captures. No mocked-up
 // third-party app UI.
 import BrandInitial from "../BrandInitial.astro";
-import { getCopilotCatalog, getEditorialModelGroups } from "../../lib/copilot-models";
-import replay from "../../data/usage-replay.json";
-import dashShot from "../../data/dashboard-shot.json";
+import { getEditorialModelGroups } from "../../lib/copilot-models";
 
 const groups = getEditorialModelGroups();
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const shotDashboard = `${base}/screenshots/app-dashboard-live.png`;
-const shotRequestDialog = `${base}/screenshots/guide/mcp-request-dialog.png`;
-const shotMcpServers = `${base}/screenshots/guide/mcp-servers.png`;
+const shotDashboard = `${base}/screenshots/app-dashboard.png`;
 const shotApps = `${base}/screenshots/apps.png`;
 const shotModels = `${base}/screenshots/models.png`;
-const catalogCount = getCopilotCatalog().count;
 const guideUrl = `${base}/guide`;
-
-// The live overlay replays real maximal usage (src/data/usage-replay.json,
-// from scripts/extract-usage-replay.mjs) with the dashboard's own rules: 15
-// one-minute buckets, the rate is the mean of the last five (the current,
-// partial minute included). The view refreshes every 3 seconds (the app
-// waits 10 once today's total passes a million tokens), with the recording
-// still playing in real time. It starts from the exact state the
-// dashboard capture shows (scripts/gen-screenshots.mjs reads the same file).
-const SPARK_W = 280;
-const SPARK_H = 68;
-const sparkBuckets = [...replay.history, 0];
-const sparkRate = Math.round(
-  sparkBuckets.slice(-5).reduce((a, b) => a + b, 0) / 5,
-);
-const sumBase = (key: string) =>
-  replay.baseByModel.reduce((acc, row) => acc + Number((row as Record<string, unknown>)[key] ?? 0), 0);
-// The capture's totals are blanked at capture time and drawn here instead, at the positions recorded in dashboard-shot.json, so
-// they move with the overlay (scripts/gen-screenshots.mjs).
-const dashBase = {
-  total:
-    sumBase("input_tokens") +
-    sumBase("output_tokens") +
-    sumBase("cache_read_input_tokens") +
-    sumBase("cache_creation_input_tokens"),
-  input: sumBase("input_tokens"),
-  output: sumBase("output_tokens"),
-  cacheRead: sumBase("cache_read_input_tokens"),
-  cacheWrite: sumBase("cache_creation_input_tokens"),
-  requests: sumBase("request_count"),
-};
-const dashVp = dashShot.viewport;
-const cqw = (px: number) => `${((px / dashVp.width) * 100).toFixed(4)}cqw`;
-const dashTexts = dashShot.texts.map((t) => ({
-  key: t.key,
-  text: dashBase[t.key as keyof typeof dashBase].toLocaleString("en-US"),
-  style: [
-    `left:${(t.rect.x * 100).toFixed(3)}%`,
-    `top:${(t.rect.y * 100).toFixed(3)}%`,
-    // The totals grow to the right as they climb.
-    `min-width:${(t.rect.w * 100).toFixed(3)}%`,
-    `font-size:${cqw(t.fontSize)}`,
-    `line-height:${cqw(t.rect.h * dashVp.height)}`,
-    `font-weight:${t.fontWeight}`,
-    `color:${t.color}`,
-  ].join(";"),
-}));
-
-// The unlimited quotas' card (Chat, Completions) is hidden in the capture;
-// the live rate callout sits in its place.
-const slotStyle = [
-  `--slot-x:${(dashShot.slot.x * 100).toFixed(3)}%`,
-  `--slot-y:${(dashShot.slot.y * 100).toFixed(3)}%`,
-  `--slot-w:${(dashShot.slot.w * 100).toFixed(3)}%`,
-  `--slot-h:${(dashShot.slot.h * 100).toFixed(3)}%`,
-].join(";");
-
-const sparkFigures = [
-  { key: "input", label: "Input", value: sumBase("input_tokens") },
-  { key: "output", label: "Output", value: sumBase("output_tokens") },
-  { key: "requests", label: "Requests", value: sumBase("request_count") },
-];
-const sparkPoints = (() => {
-  const max = Math.max(...sparkBuckets, 1);
-  const step = SPARK_W / (sparkBuckets.length - 1);
-  return sparkBuckets.map((v, i) => [
-    +(i * step).toFixed(1),
-    +(SPARK_H - 4 - (v / max) * (SPARK_H - 10)).toFixed(1),
-  ]);
-})();
-const sparkLine = sparkPoints.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
-const sparkArea = `${sparkLine} L${SPARK_W},${SPARK_H} L0,${SPARK_H} Z`;
-const sparkLast = sparkPoints[sparkPoints.length - 1];
 
 const familyIcons: Record<string, string> = {
   claude: `<path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z" fill="currentColor"/>`,
@@ -105,12 +28,12 @@ const familyIcons: Record<string, string> = {
       <span class="ink-brand">free.</span>
     </h2>
     <div class="intro-spread__prose">
-      <p class="intro-spread__lead">Pick the app. Pick the model. Get to work.</p>
+      <p class="intro-spread__lead">Connect the app. Shape the model. Stay in control.</p>
       <p>
-        Maximal brings the models in GitHub Copilot to Claude Desktop, Claude
-        Code, Codex, and whatever you&rsquo;re building. It runs on your
-        machine, never sends your prompts anywhere you didn&rsquo;t ask it to,
-        and shows you every request as it happens.
+        Maximal brings GitHub Copilot models to Claude Desktop, Claude Code,
+        Codex, Pi, and whatever you&rsquo;re building. It runs locally, shows
+        every session as it happens, and can warn, ask, pause, or stop work at
+        limits you choose.
       </p>
       <a class="intro-spread__skip" href="#start">
         Set up in three steps&nbsp;&darr;
@@ -133,98 +56,29 @@ const familyIcons: Record<string, string> = {
               loading="lazy"
               decoding="async"
             />
-            <div class="dash-live" aria-hidden="true" data-dash-live>
-              {
-                dashTexts.map((t) => (
-                  <span class="dash-live__text" data-dash={t.key} style={t.style}>
-                    {t.text}
-                  </span>
-                ))
-              }
-            </div>
-          </div>
-
-          <div
-            class="spark-zoom"
-            style={slotStyle}
-            role="img"
-            aria-label="Live tokens per minute over the last 15 minutes, with today’s input, output, and request totals"
-            data-spark
-            data-replay={JSON.stringify(replay)}
-          >
-            <div class="spark-zoom__inner">
-              <div class="spark-zoom__head">
-                <div class="spark-zoom__metric">
-                  <span class="spark-zoom__val" data-spark-val
-                    >{sparkRate.toLocaleString("en-US")}</span
-                  >
-                  <span class="spark-zoom__unit">tokens/min</span>
-                </div>
-              </div>
-              <div class="spark-zoom__plot">
-              <svg
-                class="spark-zoom__chart"
-                viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#7fc1d2" stop-opacity="0.32"
-                    ></stop>
-                    <stop offset="100%" stop-color="#7fc1d2" stop-opacity="0"
-                    ></stop>
-                  </linearGradient>
-                  <clipPath id="spark-clip">
-                    <rect x="0" y="-4" width={SPARK_W} height={SPARK_H + 8}
-                    ></rect>
-                  </clipPath>
-                </defs>
-                <g clip-path="url(#spark-clip)">
-                <path data-spark-area d={sparkArea} fill="url(#spark-fill)"
-                ></path>
-                <path
-                  data-spark-line
-                  d={sparkLine}
-                  fill="none"
-                  stroke="#7fc1d2"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  vector-effect="non-scaling-stroke"></path>
-                </g>
-              </svg>
-                <span
-                  class="spark-zoom__dot"
-                  data-spark-dot
-                  style={`top: ${((sparkLast[1] / SPARK_H) * 100).toFixed(2)}%;`}
-                ></span>
-              </div>
-              <dl class="spark-zoom__figures">
-                {
-                  sparkFigures.map((f) => (
-                    <div>
-                      <dt>{f.label}</dt>
-                      <dd data-spark-figure={f.key}>
-                        {f.value.toLocaleString("en-US")}
-                      </dd>
-                    </div>
-                  ))
-                }
-              </dl>
-            </div>
           </div>
         </div>
       </figure>
 
-      <article class="bento-card bento-card--12">
+      <article class="bento-card bento-card--7">
         <div class="bento-card__body">
-          <h3 class="bento-card__title">See what every app consumes</h3>
+          <h3 class="bento-card__title">See every session as it happens</h3>
           <p class="bento-card__copy">
-            Live token rate, monthly quota, and usage by model.{" "}
+            Live token flow, cache and context state, connector calls, provider
+            allowances, and usage by model.{" "}
             <a href={`${guideUrl}/usage-and-settings`}>
               Explore the dashboard&nbsp;&rarr;
             </a>
+          </p>
+        </div>
+      </article>
+
+      <article class="bento-card bento-card--5">
+        <div class="bento-card__body">
+          <h3 class="bento-card__title">Set rules before the meter runs</h3>
+          <p class="bento-card__copy">
+            Warn, ask, pause, or refuse by app, model, provider, connector, or
+            reusable filter. Replay a draft against your history before saving it.
           </p>
         </div>
       </article>
@@ -271,59 +125,48 @@ const familyIcons: Record<string, string> = {
     </div>
   </div>
 
-  <!-- 4. Data sources: two cards, each with its real maximal capture -->
+  <!-- 4. Built-in tools and their permission boundary -->
   <div class="bento-section" aria-labelledby="data-heading">
     <header class="section-head">
       <h3 id="data-heading" class="section-head__title">
-        Use the data you work with.
+        Bring the work to the model.
       </h3>
       <p class="section-head__sub">
-        Maximal sets up your data sources and MCP servers, then keeps them in
-        line.
+        Built-in tools stay local to Maximal&rsquo;s permission boundary.
       </p>
     </header>
 
     <div class="bento">
-      <!-- Traffic cop: Work IQ shared with only the apps you check -->
       <article class="bento-card bento-card--6">
         <div class="bento-card__body">
-          <h4 class="bento-card__title">A traffic cop for your data</h4>
+          <h4 class="bento-card__title">Microsoft 365, with a traffic cop</h4>
           <p class="bento-card__copy">
-            Mix and match your apps with Microsoft Work IQ. The apps you pick
-            get a green light; everything else waits at the red.
+            Work IQ gives assistants your mail, meetings, chats, files, and
+            people. Allow, ask, or block the whole connector per app, then set
+            every tool the same way.
           </p>
         </div>
-        <figure class="appshot__frame">
-          <img
-            src={shotMcpServers}
-            alt="maximal’s MCP servers settings with Microsoft Work IQ switched on and shared with Claude Code and Claude Desktop only"
-            width="1408"
-            height="1360"
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
+        <ul class="feature-list" aria-label="Work IQ protections">
+          <li>Separate, encrypted Microsoft sign-in</li>
+          <li>Per-app and per-tool permissions</li>
+          <li>Blocked tools stay visible and explain why</li>
+        </ul>
       </article>
 
-      <!-- Go-between: a request an app can't show, answered in maximal -->
       <article class="bento-card bento-card--6">
         <div class="bento-card__body">
-          <h4 class="bento-card__title">A go-between for your apps</h4>
+          <h4 class="bento-card__title">An agent inside FigJam</h4>
           <p class="bento-card__copy">
-            When Work IQ asks a question your app can&rsquo;t show, maximal
-            takes the message, you answer, and the work carries on.
+            Run Maximal&rsquo;s panel on a FigJam board, then pair a local coding
+            agent when you want it to read and change the board. Every new panel
+            waits for your approval.
           </p>
         </div>
-        <figure class="appshot__frame">
-          <img
-            src={shotRequestDialog}
-            alt="maximal showing a Microsoft Work IQ request that Claude Desktop can’t display, ready for you to answer"
-            width="1408"
-            height="1360"
-            loading="lazy"
-            decoding="async"
-          />
-        </figure>
+        <ul class="feature-list" aria-label="FigJam agent protections">
+          <li>Board and panel named before approval</li>
+          <li>Approve from Integrations or the tray</li>
+          <li>Profile-bound pairing that survives restarts</li>
+        </ul>
       </article>
     </div>
   </div>
@@ -332,10 +175,10 @@ const familyIcons: Record<string, string> = {
   <div class="bento-section" aria-labelledby="apps-heading">
     <header class="section-head">
       <h3 id="apps-heading" class="section-head__title">
-        Any app. Any model.
+        Any app. Your model setup.
       </h3>
       <p class="section-head__sub">
-        Swap models in the tools you know and power what you build.
+        Connect the tools you know, then name and shape models for the work.
       </p>
     </header>
 
@@ -343,18 +186,18 @@ const familyIcons: Record<string, string> = {
       <!-- Any app: the real Apps settings, cropped to the content column -->
       <article class="bento-card bento-card--6">
         <div class="bento-card__body">
-          <h4 class="bento-card__title">Turn on the apps you use</h4>
+          <h4 class="bento-card__title">Connect the apps you use</h4>
           <p class="bento-card__copy">
-            Claude Code, Claude Desktop, and Codex each get one switch. Maximal
-            does the setup.
+            Claude Code, Claude Desktop, and Codex get reversible routing. Pi
+            gets a managed provider that preserves its other settings.
           </p>
         </div>
         <figure class="appshot__frame appshot__frame--crop">
           <img
             src={shotApps}
-            alt="maximal’s Apps settings with Claude Code, Claude Desktop, and Codex switched on"
+            alt="maximal’s Integrations settings with Claude Code, Claude, Codex, and Pi connected"
             width="1408"
-            height="1628"
+            height="1200"
             loading="lazy"
             decoding="async"
           />
@@ -364,18 +207,18 @@ const familyIcons: Record<string, string> = {
       <!-- Any model: the whole Models list, drifting past -->
       <article class="bento-card bento-card--6">
         <div class="bento-card__body">
-          <h4 class="bento-card__title">Every model in one list</h4>
+          <h4 class="bento-card__title">Every model, plus your own names</h4>
           <p class="bento-card__copy">
-            See each model&rsquo;s context size and what it can do, then pick
-            the one that fits the job.
+            Browse chat, decision, image, and embedding models. A Modelfile can
+            add a stable name, aliases, context, effort, and instructions.
           </p>
         </div>
         <figure class="appshot__frame appshot__frame--scroll">
           <img
             src={shotModels}
-            alt={`maximal’s Models list showing all ${catalogCount} GitHub Copilot models with their context size, max output, and capabilities`}
+            alt="maximal’s Models settings showing automatic aliases, Modelfiles, applicable rules, and chat, decision, embedding, and image model groups"
             width="1408"
-            height="7508"
+            height="2844"
             loading="lazy"
             decoding="async"
           />
@@ -463,243 +306,6 @@ const familyIcons: Record<string, string> = {
 </section>
 
 <script is:inline>
-  // Live usage: replays real maximal usage (timing and token counts per
-  // request) through the dashboard's own rules. Requests land in one-minute
-  // buckets; the rate is the mean of the last five buckets, the current,
-  // partial one included; the sparkline is the last 15 buckets scaled to
-  // their max. The recording plays in real time and the view refreshes every
-  // 3 seconds. It drives both the zoomed overlay and the live copies of the
-  // capture's own totals, so the two always agree.
-  //
-  // Motion: on each refresh the numbers ease to their new values over 0.9s
-  // (a short glide, then still) and the lines ease over 1.6s; when a minute
-  // rolls over, the lines slide left by one step as they ease. The
-  // 10-minute recording loops, so totals keep climbing. Time only runs while
-  // the overlay is on screen.
-  (function () {
-    var root = document.querySelector("[data-spark]");
-    var dash = document.querySelector("[data-dash-live]");
-    if (!root) return;
-    if (
-      window.matchMedia &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-    var replay;
-    try {
-      replay = JSON.parse(root.getAttribute("data-replay") || "null");
-    } catch (e) {
-      return;
-    }
-    var req = replay && replay.requests;
-    var lineEl = root.querySelector("[data-spark-line]");
-    if (!req || !req.dtMs || !req.dtMs.length || !lineEl) return;
-    var areaEl = root.querySelector("[data-spark-area]");
-    var dotEl = root.querySelector("[data-spark-dot]");
-
-    // Every place a number is shown, keyed by what it shows.
-    var outputs = { rate: [], total: [], input: [], output: [], cacheRead: [], cacheWrite: [], requests: [] };
-    var rateEl = root.querySelector("[data-spark-val]");
-    if (rateEl) outputs.rate.push(rateEl);
-    ["input", "output", "requests"].forEach(function (k) {
-      var el = root.querySelector('[data-spark-figure="' + k + '"]');
-      if (el) outputs[k].push(el);
-    });
-    if (dash) {
-      Object.keys(outputs).forEach(function (k) {
-        var el = dash.querySelector('[data-dash="' + k + '"]');
-        if (el) outputs[k].push(el);
-      });
-    }
-
-    var W = 280;
-    var H = 68;
-    var MINUTE_MS = 60000;
-    var REFRESH_MS = 3000;
-    var NUMBER_MS = 900;
-    var LINE_MS = 1600;
-    var count = req.dtMs.length;
-    var duration = replay.durationMs;
-
-    var buckets = replay.history.concat([0]);
-    var minute = 0; // index of the current (last) bucket's minute
-    var t = 0; // replay clock, ms
-    var cursor = 0;
-    var at = req.dtMs[0]; // replay time of the next request
-    var totals = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, requests: 0 };
-    replay.baseByModel.forEach(function (row) {
-      totals.input += row.input_tokens;
-      totals.output += row.output_tokens;
-      totals.cacheRead += row.cache_read_input_tokens;
-      totals.cacheWrite += row.cache_creation_input_tokens;
-      totals.requests += row.request_count;
-    });
-
-    var visible = false;
-    var timer = null;
-    var last = 0;
-    var anim = null;
-    var shown = values();
-    var shownLine = buckets.slice();
-
-    function values() {
-      var five = buckets.slice(-5);
-      var sum = 0;
-      for (var i = 0; i < five.length; i++) sum += five[i];
-      return {
-        rate: sum / five.length,
-        total: totals.input + totals.output + totals.cacheRead + totals.cacheWrite,
-        input: totals.input,
-        output: totals.output,
-        cacheRead: totals.cacheRead,
-        cacheWrite: totals.cacheWrite,
-        requests: totals.requests,
-      };
-    }
-
-    function rollTo(m) {
-      var shifted = 0;
-      while (minute < m) {
-        buckets.shift();
-        buckets.push(0);
-        minute += 1;
-        shifted += 1;
-      }
-      return shifted;
-    }
-
-    // Move the replay clock forward, landing every request whose time has come.
-    function advance(ms) {
-      t += ms;
-      var shifted = 0;
-      while (at <= t) {
-        var i = cursor;
-        shifted += rollTo(Math.floor(at / MINUTE_MS));
-        buckets[buckets.length - 1] +=
-          req.input[i] + req.output[i] + req.cacheRead[i] + req.cacheWrite[i];
-        totals.input += req.input[i];
-        totals.output += req.output[i];
-        totals.cacheRead += req.cacheRead[i];
-        totals.cacheWrite += req.cacheWrite[i];
-        totals.requests += 1;
-        cursor = (cursor + 1) % count;
-        // After the last request, wait out the rest of the recording and
-        // start it again, so the gap across the loop matches the original.
-        at += cursor
-          ? req.dtMs[cursor]
-          : duration - (at % duration) + req.dtMs[0];
-      }
-      shifted += rollTo(Math.floor(t / MINUTE_MS));
-      return shifted;
-    }
-
-    function easeOut(k) {
-      return 1 - Math.pow(1 - k, 3);
-    }
-
-    function easeInOut(k) {
-      return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    }
-
-    // Both sparklines scale the same bucket values to their own max.
-    function drawLines(vals, slide) {
-      var max = 1;
-      for (var i = 0; i < vals.length; i++) if (vals[i] > max) max = vals[i];
-      var n = vals.length - 1;
-
-      var d = "";
-      var y = 0;
-      for (var j = 0; j < vals.length; j++) {
-        y = H - 4 - (vals[j] / max) * (H - 10);
-        d += (j ? " L" : "M") + ((j + slide) * (W / n)).toFixed(1) + "," + y.toFixed(1);
-      }
-      lineEl.setAttribute("d", d);
-      if (areaEl) {
-        var x0 = (slide * (W / n)).toFixed(1);
-        var x1 = ((n + slide) * (W / n)).toFixed(1);
-        areaEl.setAttribute("d", d + " L" + x1 + "," + H + " L" + x0 + "," + H + " Z");
-      }
-      if (dotEl) dotEl.style.top = ((y / H) * 100).toFixed(2) + "%";
-    }
-
-    function render(shifted) {
-      var fromNums = shown;
-      var toNums = values();
-      // Line values: the old ones, moved left by any minutes that rolled
-      // over, easing to the new ones while the whole line slides into place.
-      var fromLine = shownLine.slice(Math.min(shifted, shownLine.length));
-      while (fromLine.length < buckets.length) fromLine.push(0);
-      var toLine = buckets.slice();
-      var slideFrom = Math.min(shifted, buckets.length);
-      var start = performance.now();
-      if (anim) cancelAnimationFrame(anim);
-      (function frame(now) {
-        var kn = Math.min(1, (now - start) / NUMBER_MS);
-        var kl = Math.min(1, (now - start) / LINE_MS);
-        var en = easeOut(kn);
-        var el = easeInOut(kl);
-        var cur = {};
-        Object.keys(outputs).forEach(function (key) {
-          cur[key] = fromNums[key] + (toNums[key] - fromNums[key]) * en;
-          var text = Math.round(cur[key]).toLocaleString("en-US");
-          outputs[key].forEach(function (el) {
-            el.textContent = text;
-          });
-        });
-        shown = cur;
-        shownLine = fromLine.map(function (v, i) {
-          return v + (toLine[i] - v) * el;
-        });
-        drawLines(shownLine, slideFrom * (1 - el));
-        anim = kn < 1 || kl < 1 ? requestAnimationFrame(frame) : null;
-      })(start);
-    }
-
-    function refresh() {
-      timer = null;
-      if (!visible || document.hidden) return;
-      var now = performance.now();
-      render(advance(now - last));
-      last = now;
-      timer = setTimeout(refresh, REFRESH_MS);
-    }
-
-    function resume() {
-      if (!visible || document.hidden || timer) return;
-      last = performance.now();
-      timer = setTimeout(refresh, REFRESH_MS);
-    }
-
-    function pause() {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-        // Bank the time already spent on screen.
-        var now = performance.now();
-        render(advance(now - last));
-      }
-    }
-
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) pause();
-      else resume();
-    });
-
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (entries) {
-        visible = entries[0].isIntersecting;
-        if (visible) resume();
-        else pause();
-      }).observe(root);
-    } else {
-      visible = true;
-      resume();
-    }
-  })();
-</script>
-
-<script is:inline>
   // Receipt example: when the card is on screen, a scan passes over the
   // receipt, then the fields fill in (CSS does the motion). It resets off
   // screen so it plays again on the next visit.
@@ -764,18 +370,6 @@ const familyIcons: Record<string, string> = {
 </script>
 
 <style>
-  @property --shader-angle {
-    syntax: "<angle>";
-    initial-value: 0deg;
-    inherits: false;
-  }
-
-  @keyframes border-shader-spin {
-    to {
-      --shader-angle: 360deg;
-    }
-  }
-
   .editorial {
     display: flex;
     flex-direction: column;
@@ -1176,6 +770,33 @@ const familyIcons: Record<string, string> = {
     margin: 0;
   }
 
+  .feature-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--space-3);
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    line-height: var(--leading-lg);
+    color: var(--text-base-color);
+  }
+
+  .feature-list li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: baseline;
+  }
+
+  .feature-list li::before {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+
   /* A prototype reading a receipt: the photo on the left, the expense form
      it fills in on the right. The scan passes over the paper, then the
      fields fill one by one. */
@@ -1352,20 +973,6 @@ const familyIcons: Record<string, string> = {
     line-height: 0;
   }
 
-  /* Live copies of the capture's totals, set exactly as the dashboard sets
-     them and scaled with the capture (cqw). */
-  .dash-live {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .dash-live__text {
-    position: absolute;
-    font-family: var(--font-body);
-    white-space: nowrap;
-  }
-
   .appshot__frame img {
     display: block;
     width: 100%;
@@ -1374,7 +981,10 @@ const familyIcons: Record<string, string> = {
 
   /* Settings captures share the data cards' proportions; taller ones are
      cropped from the bottom. */
-  .appshot__frame--crop,
+  .appshot__frame--crop {
+    aspect-ratio: 1408 / 1200;
+  }
+
   .appshot__frame--scroll {
     aspect-ratio: 1408 / 1360;
   }
@@ -1415,204 +1025,6 @@ const familyIcons: Record<string, string> = {
       overflow-y: auto;
     }
     .appshot__frame--scroll img {
-      animation: none;
-    }
-  }
-
-  /* Live rate callout. On a capture wide enough to read it, it takes the
-     place of the dashboard's Chat / Completions card (hidden in the
-     capture, its box recorded as --slot-*) and scales with the capture;
-     on a narrower one it sits below. */
-  .spark-zoom {
-    position: relative;
-    z-index: 20;
-    margin-top: var(--space-3);
-    padding: 1.5px;
-    border-radius: calc(var(--radius-card) + 1.5px);
-    background: conic-gradient(
-      from var(--shader-angle),
-      #2a2a2a 0%,
-      #437e89 22%,
-      #7fc1d2 30%,
-      #c8334a 38%,
-      #2a2a2a 50%,
-      #2a2a2a 100%
-    );
-    animation: border-shader-spin 9s linear infinite;
-    box-shadow:
-      0 14px 36px rgb(0 0 0 / 0.55),
-      0 0 22px rgb(127 193 210 / 0.16);
-    pointer-events: none;
-  }
-
-  .spark-zoom__inner {
-    position: relative;
-    padding: var(--space-4);
-    background: color-mix(in srgb, #141414 95%, transparent);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-radius: var(--radius-card);
-    color: #f5f5f5;
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .spark-zoom__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0 var(--space-2);
-  }
-
-  .spark-zoom__metric {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-  }
-
-  .spark-zoom__val {
-    font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: var(--weight-2xl);
-    line-height: 1;
-    color: #f5f5f5;
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-
-  .spark-zoom__unit,
-  .spark-zoom__figures dt {
-    font-family: var(--font-body);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-base);
-    line-height: var(--leading-lg);
-  }
-
-  .spark-zoom__unit {
-    color: #7fc1d2;
-  }
-
-  .spark-zoom__plot {
-    position: relative;
-    height: 3rem;
-  }
-
-  .spark-zoom__chart {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  /* The live point sits over the chart so it stays round however the chart
-     stretches; the script moves it with the last value. */
-  .spark-zoom__dot {
-    position: absolute;
-    left: 100%;
-    width: 7px;
-    height: 7px;
-    margin: -3.5px 0 0 -3.5px;
-    border-radius: var(--radius-pill);
-    background: #7fc1d2;
-    transition: top 900ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  /* Today's totals: the same figures as the dashboard's totals row. */
-  .spark-zoom__figures {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-
-  .spark-zoom__figures div {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-
-  .spark-zoom__figures dt {
-    color: #8a8a8a;
-  }
-
-  .spark-zoom__figures dd {
-    margin: 0;
-    font-family: var(--font-body);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-md);
-    line-height: var(--leading-lg);
-    color: #f5f5f5;
-    font-variant-numeric: tabular-nums lining-nums;
-    white-space: nowrap;
-  }
-
-  /* In the card's place: rate and totals on one row, the line below. Sizes
-     are fractions of the capture's width (cqw of the stage), set to the
-     tokens' values at a 1142px-wide capture. */
-  @container dash-stage (width >= 900px) {
-    .spark-zoom {
-      position: absolute;
-      margin: 0;
-      left: var(--slot-x);
-      top: var(--slot-y);
-      width: var(--slot-w);
-      height: var(--slot-h);
-    }
-
-    .spark-zoom__inner {
-      box-sizing: border-box;
-      height: 100%;
-      padding: 1.4cqw;
-      grid-template-columns: auto minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
-      grid-template-areas:
-        "head figures"
-        "plot plot";
-      gap: 0.7cqw 2.1cqw;
-    }
-
-    .spark-zoom__head {
-      grid-area: head;
-    }
-
-    .spark-zoom__metric {
-      gap: 0.7cqw;
-    }
-
-    .spark-zoom__val {
-      font-size: 2.1cqw;
-    }
-
-    .spark-zoom__unit,
-    .spark-zoom__figures dt {
-      font-size: 1.05cqw;
-    }
-
-    .spark-zoom__figures {
-      grid-area: figures;
-      justify-self: end;
-      grid-template-columns: repeat(3, auto);
-      gap: 1.4cqw;
-    }
-
-    .spark-zoom__figures dd {
-      font-size: 1.23cqw;
-    }
-
-    .spark-zoom__plot {
-      grid-area: plot;
-      height: auto;
-    }
-
-    .spark-zoom__dot {
-      width: 0.6cqw;
-      height: 0.6cqw;
-      margin: -0.3cqw 0 0 -0.3cqw;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .spark-zoom {
       animation: none;
     }
   }

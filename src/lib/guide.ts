@@ -20,22 +20,27 @@ export const GUIDE_NAV = [
   {
     slug: "connect-your-tools",
     title: "Connect your tools",
-    blurb: "Configure Claude Code, Claude Desktop, Codex, opencode, and Work IQ (MCP).",
+    blurb: "Connect Claude Code, Claude Desktop, Codex, Pi, Work IQ, FigJam, and custom clients.",
+  },
+  {
+    slug: "models-and-modelfiles",
+    title: "Models and Modelfiles",
+    blurb: "Browse the live catalog and create reusable model names and settings.",
+  },
+  {
+    slug: "usage-and-settings",
+    title: "Usage, rules, and settings",
+    blurb: "Understand sessions and usage, then add spending rules and configure the app.",
   },
   {
     slug: "how-it-works",
     title: "How maximal works",
-    blurb: "How the local API proxy, config management, and MCP broker operate.",
-  },
-  {
-    slug: "usage-and-settings",
-    title: "Usage and settings",
-    blurb: "Reference for the five Settings tabs and the Usage Dashboard.",
+    blurb: "How local APIs, reversible integrations, plugins, and enforcement fit together.",
   },
   {
     slug: "troubleshooting",
     title: "Troubleshooting and FAQ",
-    blurb: "Fixes for common authentication, config, and MCP request issues.",
+    blurb: "Fixes for common integrations, connectors, models, rules, and authentication issues.",
   },
 ] as const;
 

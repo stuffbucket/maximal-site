@@ -14,10 +14,16 @@
  */
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SITE_ROOT = resolve(HERE, "..");
+const MAXIMAL_DIR = resolve(
+  process.env.MAXIMAL_DIR ?? resolve(SITE_ROOT, "../maximal"),
+);
 
 const require = createRequire(import.meta.url);
 const playwrightPkg = (() => {
@@ -28,7 +34,13 @@ const playwrightPkg = (() => {
       // try next
     }
   }
-  for (const base of ["/app/node_modules", "/tmp/pw-runner/node_modules", "/tmp/clean-home/node_modules"]) {
+  for (const base of [
+    resolve(MAXIMAL_DIR, "node_modules"),
+    resolve(MAXIMAL_DIR, "node_modules/.bun/node_modules"),
+    "/app/node_modules",
+    "/tmp/pw-runner/node_modules",
+    "/tmp/clean-home/node_modules",
+  ]) {
     for (const name of ["playwright", "playwright-core"]) {
       try {
         return require(resolve(base, name));
@@ -40,12 +52,6 @@ const playwrightPkg = (() => {
   throw new Error("Could not resolve 'playwright' or 'playwright-core'.");
 })();
 const { chromium } = playwrightPkg;
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SITE_ROOT = resolve(HERE, "..");
-const MAXIMAL_DIR = resolve(
-  process.env.MAXIMAL_DIR ?? resolve(SITE_ROOT, "../maximal"),
-);
 const HARNESS_PORT = Number(process.env.HARNESS_PORT ?? 4789);
 const BASE_URL = `http://127.0.0.1:${HARNESS_PORT}`;
 
@@ -163,9 +169,9 @@ const COLUMN_WIDTH = 704;
 const PANE_PADDING = 32;
 
 /**
- * Show only one section of the current tab. The window's own hash scroll
- * runs before the data loads, so a lower section (MCP servers below Apps)
- * can be captured as the one above it; hiding the rest avoids that.
+ * Show only one section of the current tab. The window's own hash scroll can
+ * run before data loads and capture an adjacent section; hiding the rest avoids
+ * that and keeps each image focused.
  */
 async function isolateSection(page, id) {
   await page.addStyleTag({
@@ -201,7 +207,7 @@ async function contentClip(page) {
  * - Landing screenshots (`public/screenshots/*.png`)
  * - Guide screenshots (`public/screenshots/guide/*.png`)
  */
-const APPS_ALL_THREE_ENABLED = {
+const APPS_CONNECTED = {
   apps: [
     {
       id: "claude-code",
@@ -247,6 +253,24 @@ const APPS_ALL_THREE_ENABLED = {
       conflict: null,
     },
     {
+      id: "pi",
+      name: "Pi",
+      kind: "config",
+      enabled: true,
+      status: "ready",
+      installs: [
+        {
+          kind: "cli",
+          path: "/Users/you/.local/bin/pi",
+          version: "0.52.9",
+          source: "local-bin",
+        },
+      ],
+      install: null,
+      config_directory: "/Users/you/.pi/agent",
+      conflict: null,
+    },
+    {
       id: "copilot-cli",
       name: "Copilot CLI",
       kind: "coming-soon",
@@ -259,132 +283,120 @@ const APPS_ALL_THREE_ENABLED = {
   ],
 };
 
-const MCP_WORKIQ_SHARED = {
-  broker: { state: "running", problem: null },
-  available: [],
-  endpoints: [
-    {
-      id: "workiq",
-      label: "Work IQ",
-      enabled: true,
-      clients: ["claude-code", "claude-desktop"],
-      offered: [
-        { id: "claude-code", name: "Claude Code", available: true, configured: true },
-        { id: "claude-desktop", name: "Claude Desktop", available: true, configured: true },
-      ],
-    },
-  ],
-};
-
 const COPILOT_CATALOG = JSON.parse(
   readFileSync(resolve(SITE_ROOT, "public/models/copilot.json"), "utf8"),
 );
 
-/** The Models section's fixture. `loaded_at` is set when the route answers,
- *  so the list reads "Updated just now" whenever the capture runs. */
+/** The Models section's fixture. The public editorial catalog contains chat
+ * models; the operation models below come from Maximal's own UI harness so the
+ * capture preserves the real chat / decisions / embeddings / image groups. */
+const CHAT_MODELS = [...COPILOT_CATALOG.models]
+  .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
+  .map((m) => ({
+    id: m.id,
+    name: m.name,
+    vendor: m.vendor,
+    family: m.family ?? m.id,
+    type: "chat",
+    preview: false,
+    context_window_tokens: m.limits?.contextTokens ?? null,
+    max_output_tokens: m.limits?.outputTokens ?? null,
+    capabilities: {
+      vision: Boolean(m.capabilities?.vision),
+      tool_calls: Boolean(m.capabilities?.toolCalls),
+      streaming: true,
+      reasoning: Boolean(m.capabilities?.reasoning),
+    },
+  }));
+
+const OPERATION_MODELS = [
+  ["gpt-6-luna-decisions", "GPT-6 Luna Decisions", "OpenAI", "decisions"],
+  ["microsoft-decision-1", "Microsoft Decision 1", "Microsoft", "decisions"],
+  ["text-embedding-3-small", "Embedding V3 small", "Azure OpenAI", "embeddings"],
+  ["gpt-image-2.5-flare", "GPT Image 2.5 Flare", "OpenAI", "image"],
+].map(([id, name, vendor, type]) => ({
+  id,
+  name,
+  vendor,
+  family: id,
+  type,
+  preview: false,
+  context_window_tokens: null,
+  max_output_tokens: null,
+  capabilities: {
+    vision: false,
+    tool_calls: false,
+    streaming: false,
+    reasoning: false,
+  },
+}));
+
+const autoOption = (id) => CHAT_MODELS.find((model) => model.id === id);
+const automatic = (effective, reason) => ({
+  configured: null,
+  effective,
+  source: "automatic",
+  status: "ready",
+  reason,
+});
 const REFRESHED_MODELS = {
-  count: COPILOT_CATALOG.count,
-  models: [...COPILOT_CATALOG.models]
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
-    .map((m) => ({
-      id: m.id,
-      name: m.name,
-      vendor: m.vendor,
-      family: m.family ?? m.id,
-      type: "chat",
-      preview: false,
-      context_window_tokens: m.limits?.contextTokens ?? null,
-      max_output_tokens: m.limits?.outputTokens ?? null,
-      capabilities: {
-        vision: Boolean(m.capabilities?.vision),
-        tool_calls: Boolean(m.capabilities?.toolCalls),
-        streaming: true,
-        reasoning: Boolean(m.capabilities?.reasoning),
-      },
-    })),
+  count: CHAT_MODELS.length + OPERATION_MODELS.length,
+  models: [...CHAT_MODELS, ...OPERATION_MODELS],
+  claude_code_auto: {
+    applied: true,
+    options: CHAT_MODELS.map(({ id, name, vendor, preview }) => ({ id, name, vendor, preview })),
+    classifier_options: CHAT_MODELS
+      .filter((model) => model.capabilities.tool_calls)
+      .map(({ id, name, vendor, preview }) => ({ id, name, vendor, preview })),
+    fast: automatic(autoOption("claude-haiku-5.5")?.id ?? CHAT_MODELS[0].id, "haiku"),
+    capable: automatic(autoOption("claude-sonnet-5.5")?.id ?? CHAT_MODELS[0].id, "sonnet"),
+    classifier: automatic(autoOption("gpt-6.1-sol")?.id ?? CHAT_MODELS[0].id, "gpt"),
+  },
 };
 
-const routeModels = (page) =>
-  page.route("**/settings/api/models", (route) =>
+const MODELFILES = {
+  folder: "/Users/you/.local/share/maximal/models",
+  files: [
+    {
+      name: "fast-review",
+      file: "/Users/you/.local/share/maximal/models/fast-review.Modelfile",
+      disabled: false,
+      text: "FROM gpt-5.4\\nPARAMETER reasoning_effort low\\nPARAMETER num_ctx 200k\\n",
+      state: "active",
+      policy: "warn",
+      from: "gpt-5.4",
+      aliases: ["review"],
+      warnings: [],
+    },
+    {
+      name: "opus-long",
+      file: "/Users/you/.local/share/maximal/models/disabled/opus-long.Modelfile",
+      disabled: true,
+      text: "FROM claude-opus-5.5\\nPARAMETER num_ctx 1m\\n",
+      state: "disabled",
+      policy: "warn",
+      from: "claude-opus-5.5",
+      aliases: [],
+    },
+  ],
+};
+
+const routeModels = async (page) => {
+  await page.route("**/settings/api/models", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({ ...REFRESHED_MODELS, loaded_at: new Date().toISOString() }),
     }),
   );
-
-/**
- * Dashboard fixture shared with the landing page's live overlay
- * (`src/components/markdoc/ShowTell.astro`). Both read the anonymized replay
- * of real maximal usage in `src/data/usage-replay.json`
- * (`scripts/extract-usage-replay.mjs`), so the screenshot shows exactly the
- * state the overlay starts from: "today so far", the 14 minutes before the
- * replay plus an empty current minute.
- */
-const USAGE_REPLAY = JSON.parse(
-  readFileSync(resolve(SITE_ROOT, "src/data/usage-replay.json"), "utf8"),
-);
-const DASHBOARD_RECENT_MINUTES = [...USAGE_REPLAY.history, 0];
-const DASHBOARD_BY_MODEL = USAGE_REPLAY.baseByModel;
-
-/** Dashboard fixture routes: today-so-far totals and the 15-minute rate
- *  series from the usage replay, so both dashboard captures and the landing
- *  page's live overlay agree. */
-async function routeDashboard(page) {
-  // The harness answers /token-usage with its own fixture (camelCase
-  // `byModel`, `recent_minutes`); replace the parts the landing page's live
-  // overlay (ShowTell.astro, `.spark-zoom`) must agree with.
-  await page.route(/\/token-usage(\?.*)?$/, async (route) => {
-    const res = await route.fetch();
-    const data = await res.json();
-    const endMs = Date.UTC(2026, 9, 27, 13, 10, 0);
-    const startMs = Date.UTC(2026, 9, 27, 0, 0, 0);
-    data.range = { start_ms: startMs, end_ms: endMs };
-    data.byModel = DASHBOARD_BY_MODEL;
-    data.totals = DASHBOARD_BY_MODEL.reduce(
-      (acc, row) => {
-        for (const key of Object.keys(acc)) acc[key] += row[key];
-        return acc;
-      },
-      {
-        request_count: 0,
-        input_tokens: 0,
-        output_tokens: 0,
-        cache_read_input_tokens: 0,
-        cache_creation_input_tokens: 0,
-        total_tokens: 0,
-        total_nano_aiu: 0,
-      },
-    );
-    const currentMinute = Math.floor(Date.now() / 60_000) * 60_000;
-    data.recent_minutes = DASHBOARD_RECENT_MINUTES.map((total_tokens, i) => ({
-      start_ms:
-        currentMinute - (DASHBOARD_RECENT_MINUTES.length - 1 - i) * 60_000,
-      total_tokens,
-    }));
-    await route.fulfill({
+  await page.route("**/settings/api/modelfiles**", (route) =>
+    route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(data),
-    });
-  });
-  await page.route(/\/token-usage\/events(\?.*)?$/, async (route) => {
-    const res = await route.fetch();
-    const data = await res.json();
-    const models = DASHBOARD_BY_MODEL.map((row) => row.model);
-    if (Array.isArray(data.items)) {
-      data.items = data.items.map((ev, idx) => ({
-        ...ev,
-        model: models[idx % models.length],
-      }));
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(data),
-    });
-  });
-}
+      body: JSON.stringify(MODELFILES),
+    }),
+  );
+};
 
 /** Open the Dashboard tab on "1 day" (the replay's totals are today-so-far
  *  figures) and return its frame once rendered. */
@@ -399,108 +411,16 @@ async function openDashboard(page) {
   return { frameEl, frame };
 }
 
-/**
- * Prepare the landing page's copy of the dashboard, which the page brings to
- * life (ShowTell.astro): its moving parts are recorded in
- * src/data/dashboard-shot.json and left out of the image, so only the page's
- * live copies show.
- */
-async function prepareLiveDashboard(page) {
-  const { frameEl, frame } = await openDashboard(page);
-  const box = await frameEl.boundingBox();
-  const vp = page.viewportSize();
-  // The landing page's callout carries the token rate (figure and
-  // sparkline), so the dashboard's own is left out, before anything is
-  // measured.
-  await frame.addStyleTag({ content: ".rate { display: none !important; }" });
-
-  // The landing page draws the dashboard's moving parts live, over the
-  // capture: every total but cost. Record where each sits (as fractions of
-  // the capture) and how it is set, then blank it out of the image so only
-  // the live copy shows.
-  const live = await frame.evaluate(() => {
-    const rect = (el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left, y: r.top, w: r.width, h: r.height };
-    };
-    const text = (el, key) => {
-      const cs = getComputedStyle(el);
-      return {
-        key,
-        rect: rect(el),
-        fontFamily: cs.fontFamily,
-        fontSize: parseFloat(cs.fontSize),
-        fontWeight: cs.fontWeight,
-        color: cs.color,
-        textAlign: cs.textAlign,
-      };
-    };
-    const parts = [...document.querySelectorAll(".totals__parts > div")];
-    const partKeys = ["input", "output", "cacheRead", "cacheWrite", "requests"];
-    // The unlimited quotas' shared card (Chat, Completions) has nothing
-    // to show; the landing page's live rate callout takes its place.
-    const unlimitedCard = [...document.querySelectorAll("#usage-quotas h3")]
-      .find((h) => h.nextElementSibling?.textContent.trim() === "Unlimited")
-      ?.closest("#usage-quotas .border");
-    unlimitedCard?.setAttribute("data-shot-slot", "");
-    return {
-      slot: unlimitedCard ? rect(unlimitedCard) : null,
-      texts: [
-        text(document.querySelector(".totals__hero-value"), "total"),
-        ...partKeys.map((key, i) => text(parts[i].querySelector("dd"), key)),
-      ],
-    };
-  });
-  const toFraction = (r) => ({
-    x: +((box.x + r.x) / vp.width).toFixed(5),
-    y: +((box.y + r.y) / vp.height).toFixed(5),
-    w: +(r.w / vp.width).toFixed(5),
-    h: +(r.h / vp.height).toFixed(5),
-  });
-  if (!live.slot) throw new Error("dashboard: unlimited quota card not found");
-  const shotGeometry = {
-    viewport: vp,
-    slot: toFraction(live.slot),
-    texts: live.texts.map((t) => ({ ...t, rect: toFraction(t.rect) })),
-  };
-  writeFileSync(
-    resolve(SITE_ROOT, "src/data/dashboard-shot.json"),
-    `${JSON.stringify(shotGeometry, null, 2)}\n`,
-  );
-  await frame.addStyleTag({
-    content: `
-      [data-shot-slot] { visibility: hidden !important; }
-      .totals__hero-value,
-      .totals__parts > div:nth-child(-n+5) dd { color: transparent !important; }
-    `,
-  });
-  await page.waitForTimeout(100);
-  console.log("  · wrote src/data/dashboard-shot.json (live layer geometry)");
-}
-
 const SHOTS = [
   // 1. Guide: the Dashboard tab, complete
   {
     name: "app-dashboard.png",
     outDir: OUT_LANDING,
     viewport: { width: 1000, height: 720 },
-    scenario: "signed-in",
+    scenario: "connector-activity",
     urlPath: "/ui/settings/",
     tabHash: "dashboard",
-    customRoutes: routeDashboard,
     afterLoad: openDashboard,
-  },
-
-  // 1b. Landing: the same view, its live parts left for the page to draw
-  {
-    name: "app-dashboard-live.png",
-    outDir: OUT_LANDING,
-    viewport: { width: 1000, height: 720 },
-    scenario: "signed-in",
-    urlPath: "/ui/settings/",
-    tabHash: "dashboard",
-    customRoutes: routeDashboard,
-    afterLoad: prepareLiveDashboard,
   },
 
   // 2. Landing: Step 2 — Account sign-in (unauthenticated + gh reuse roster)
@@ -513,11 +433,11 @@ const SHOTS = [
     tabHash: "account",
   },
 
-  // 3. Landing: Integrations -> Apps (Claude Code, Claude Desktop, Codex)
+  // 3. Landing: Integrations -> Apps and Harnesses (including Pi)
   {
     name: "apps.png",
     outDir: OUT_LANDING,
-    viewport: { width: COLUMN_WIDTH, height: 1200 },
+    viewport: { width: COLUMN_WIDTH, height: 1400 },
     scenario: "signed-in",
     urlPath: "/ui/settings/",
     tabHash: "integrations",
@@ -528,27 +448,20 @@ const SHOTS = [
         route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify(APPS_ALL_THREE_ENABLED),
-        }),
-      );
-      await page.route("**/settings/api/mcp", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(MCP_WORKIQ_SHARED),
+          body: JSON.stringify(APPS_CONNECTED),
         }),
       );
     },
   },
 
-  // 4. Landing: Models & keys -> Models, the whole catalog
+  // 4. Landing: Models, the whole catalog
   {
     name: "models.png",
     outDir: OUT_LANDING,
     viewport: { width: COLUMN_WIDTH, height: 4000 },
     scenario: "signed-in",
     urlPath: "/ui/settings/",
-    tabHash: "models-keys",
+    tabHash: "models",
     section: "models",
     fit: true,
     customRoutes: routeModels,
@@ -564,84 +477,7 @@ const SHOTS = [
     tabHash: "account",
   },
 
-  // 6. Guide: Integrations -> MCP servers (Work IQ enabled & expanded). Same
-  //    size as the request dialog, its partner on the landing page.
-  {
-    name: "mcp-servers.png",
-    outDir: OUT_GUIDE,
-    viewport: { width: COLUMN_WIDTH, height: 680 },
-    scenario: "signed-in",
-    urlPath: "/ui/settings/",
-    tabHash: "mcp",
-    section: "mcp",
-    customRoutes: async (page) => {
-      await page.route("**/settings/api/apps", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(APPS_ALL_THREE_ENABLED),
-        }),
-      );
-      await page.route("**/settings/api/mcp", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(MCP_WORKIQ_SHARED),
-        }),
-      );
-    },
-  },
-
-  // 7. Guide: Integrations -> MCP catalog ("Available to add" Work IQ)
-  {
-    name: "mcp-available-to-add.png",
-    outDir: OUT_GUIDE,
-    viewport: { width: 960, height: 560 },
-    scenario: "mcp-found",
-    urlPath: "/ui/settings/",
-    tabHash: "mcp",
-  },
-
-  // 8. Guide: Integrations -> Requests (pending MCP server elicitation cards)
-  {
-    name: "mcp-requests.png",
-    outDir: OUT_GUIDE,
-    viewport: { width: 960, height: 600 },
-    scenario: "requests-waiting",
-    urlPath: "/ui/settings/",
-    tabHash: "requests",
-  },
-
-  // 9. Guide: Integrations -> Requests answer dialog open
-  {
-    name: "mcp-request-dialog.png",
-    outDir: OUT_GUIDE,
-    viewport: { width: COLUMN_WIDTH, height: 680 },
-    scenario: "requests-waiting",
-    urlPath: "/ui/settings/",
-    tabHash: "requests",
-    afterLoad: async (page) => {
-      const answerBtn = await page.$(".request-card button");
-      if (answerBtn) {
-        await answerBtn.click();
-        await page.waitForSelector("dialog.request-dialog[open]");
-        await page.waitForTimeout(250);
-      }
-    },
-  },
-
-  // 10. Guide: Models & keys tab (Models catalog, Endpoint, API keys connections)
-  {
-    name: "models-and-keys.png",
-    outDir: OUT_GUIDE,
-    viewport: { width: 960, height: 760 },
-    scenario: "signed-in",
-    urlPath: "/ui/settings/",
-    tabHash: "models-keys",
-    customRoutes: routeModels,
-  },
-
-  // 11. Guide: Appearance tab (Always show in Dock / taskbar toggle)
+  // 6. Guide: Appearance tab (Always show in Dock / taskbar toggle)
   {
     name: "appearance.png",
     outDir: OUT_GUIDE,
