@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       maximal_ref:
-        description: "stuffbucket/maximal git ref (tag, branch, or SHA) to capture UI from"
+        description: "Optional ref override; otherwise use .github/screenshot-source.json"
         required: false
-        default: "main"
+        default: ""
         type: string
       commit_to_branch:
         description: "Commit updated PNGs and provenance back to the current branch"
@@ -15,15 +15,14 @@ on:
         type: boolean
   pull_request:
     paths:
+      - ".github/screenshot-source.json"
       - ".github/workflows/screenshots.yml"
       - "public/screenshots/**"
       - "scripts/gen-screenshots.mjs"
       - "scripts/screenshot-safety.mjs"
       - "tests/screenshot-safety.test.ts"
   schedule:
-    - cron: "17 7 * * 1"
-  repository_dispatch:
-    types: [maximal-ui-updated]
+    - cron: "17 7 * * *"
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -51,38 +50,47 @@ jobs:
           path: maximal-site
           persist-credentials: false
 
-      - name: Choose Maximal source
+      - name: Choose screenshot source
+        id: source
         working-directory: maximal-site
         env:
           EVENT_NAME: ${{ github.event_name }}
-          DISPATCH_SHA: ${{ github.event.client_payload.maximal_sha }}
           MANUAL_REF: ${{ inputs.maximal_ref }}
         run: |
-          case "$EVENT_NAME" in
-            pull_request)
-              ref=$(node -p "require('./public/screenshots/manifest.json').maximal.sha")
-              ;;
-            repository_dispatch)
-              ref="$DISPATCH_SHA"
-              ;;
-            workflow_dispatch)
-              ref="${MANUAL_REF:-main}"
-              ;;
-            *)
-              ref=main
-              ;;
-          esac
+          repository=$(node -p "require('./.github/screenshot-source.json').repository")
+          configured_ref=$(node -p "require('./.github/screenshot-source.json').ref")
+          if [ "$EVENT_NAME" = pull_request ]; then
+            ref=$(node -p "require('./public/screenshots/manifest.json').maximal.sha")
+          elif [ "$EVENT_NAME" = workflow_dispatch ] && [ -n "$MANUAL_REF" ]; then
+            ref="$MANUAL_REF"
+          else
+            ref="$configured_ref"
+          fi
+          test -n "$repository"
           test -n "$ref"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
           echo "MAXIMAL_REF=$ref" >> "$GITHUB_ENV"
-          echo "Capturing Maximal $ref"
+          echo "Capturing $repository at $ref"
 
-      - name: Checkout stuffbucket/maximal
+      - name: Checkout screenshot source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: stuffbucket/maximal
+          repository: ${{ steps.source.outputs.repository }}
           ref: ${{ env.MAXIMAL_REF }}
           path: maximal
           persist-credentials: false
+
+      - name: Record resolved source revision
+        run: |
+          sha=$(git -C maximal rev-parse HEAD)
+          echo "MAXIMAL_SHA=$sha" >> "$GITHUB_ENV"
+          {
+            echo "### Screenshot source"
+            echo
+            echo "- Repository: \`${{ steps.source.outputs.repository }}\`"
+            echo "- Configured ref: \`$MAXIMAL_REF\`"
+            echo "- Resolved SHA: \`$sha\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # setup-bun unpacks Bun's release zip; the Playwright image has no unzip.
       - name: Install unzip
@@ -135,6 +143,17 @@ jobs:
             maximal-site/public/screenshots/manifest.json
           if-no-files-found: error
 
+      # Tracking a moving branch should alert only when its rendered output or
+      # capture contract changes. The run summary still records the newer SHA.
+      - name: Ignore source-only provenance drift
+        if: ${{ github.event_name == 'schedule' }}
+        working-directory: maximal-site
+        run: |
+          committed_sha=$(git show HEAD:public/screenshots/manifest.json | jq -r '.maximal.sha')
+          jq --arg sha "$committed_sha" '.maximal.sha = $sha' \
+            public/screenshots/manifest.json > public/screenshots/manifest.normalized.json
+          mv public/screenshots/manifest.normalized.json public/screenshots/manifest.json
+
       - name: Verify committed screenshots are current
         if: ${{ github.event_name != 'workflow_dispatch' }}
         working-directory: maximal-site
@@ -147,8 +166,6 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-    env:
-      MAXIMAL_REF: ${{ inputs.maximal_ref || 'main' }}
     steps:
       # This job pushes, so it keeps the checkout's token; it uploads no
       # artifacts for the token to leak through.
@@ -170,6 +187,8 @@ jobs:
           if git diff --staged --quiet; then
             echo "No screenshot changes to commit."
           else
-            git commit -m "docs(screenshots): regenerate UI screenshots from maximal ($MAXIMAL_REF)"
+            source_repo=$(node -p "require('./public/screenshots/manifest.json').maximal.repository")
+            source_sha=$(node -p "require('./public/screenshots/manifest.json').maximal.sha.slice(0, 12)")
+            git commit -m "docs(screenshots): regenerate from ${source_repo}@${source_sha}"
             git push
           fi
