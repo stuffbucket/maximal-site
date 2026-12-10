@@ -44,17 +44,37 @@ jobs:
       # v1.52.0-noble, pinned by digest.
       image: mcr.microsoft.com/playwright@sha256:a021500a801bab0611049217ffad6b9697d827205c15babb86a53bc1a61c02d5
       options: --ipc=host
-    env:
-      # A Maximal workflow can dispatch its exact merge SHA as
-      # client_payload.maximal_sha. Pull requests and the weekly drift check use
-      # main; manual runs may choose a tag, branch, or SHA.
-      MAXIMAL_REF: ${{ github.event.client_payload.maximal_sha || inputs.maximal_ref || 'main' }}
     steps:
       - name: Checkout maximal-site
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: maximal-site
           persist-credentials: false
+
+      - name: Choose Maximal source
+        working-directory: maximal-site
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_SHA: ${{ github.event.client_payload.maximal_sha }}
+          MANUAL_REF: ${{ inputs.maximal_ref }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request)
+              ref=$(node -p "require('./public/screenshots/manifest.json').maximal.sha")
+              ;;
+            repository_dispatch)
+              ref="$DISPATCH_SHA"
+              ;;
+            workflow_dispatch)
+              ref="${MANUAL_REF:-main}"
+              ;;
+            *)
+              ref=main
+              ;;
+          esac
+          test -n "$ref"
+          echo "MAXIMAL_REF=$ref" >> "$GITHUB_ENV"
+          echo "Capturing Maximal $ref"
 
       - name: Checkout stuffbucket/maximal
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

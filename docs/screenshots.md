@@ -42,4 +42,4 @@ A full run rewrites `public/screenshots/manifest.json`. `SHOTS_ONLY=apps.png,mod
 - weekly against Maximal `main` to detect drift;
 - on a `maximal-ui-updated` repository dispatch carrying `client_payload.maximal_sha`.
 
-Pull-request, scheduled, and dispatched runs fail when regeneration changes a committed screenshot or its provenance. The generated artifact is uploaded before that comparison so the image diff remains available for review.
+Pull requests replay the exact Maximal SHA recorded in the committed manifest, so an unrelated Maximal merge cannot make an in-flight site PR flaky. Weekly runs use Maximal `main`, and dispatches use the SHA in their payload. Each fails when regeneration changes a committed screenshot or its provenance. The generated artifact is uploaded before that comparison so the image diff remains available for review.

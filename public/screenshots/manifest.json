@@ -2,7 +2,7 @@
   "schema": 1,
   "maximal": {
     "repository": "stuffbucket/maximal",
-    "sha": "c523a3c4968772dbb0e4205606c1b8e6fee58eb4"
+    "sha": "64be7478f858e22ea5d52faf0562abcedc0ebffe"
   },
   "generator": {
     "sha256": "3349535fedd01dda0930872406c3edbd54268caf74dd29c548665c0b5ec72215",
@@ -82,7 +82,7 @@
       },
       "output": {
         "width": 1408,
-        "height": 2844
+        "height": 2850
       },
       "deviceScaleFactor": 2,
       "theme": "dark",
