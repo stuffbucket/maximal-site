@@ -41,21 +41,26 @@ const familyIcons: Record<string, string> = {
     </div>
   </div>
 
-  <!-- 2. The dashboard, live: the proof of "every request as it happens" -->
+  <!-- 2. The current dashboard: the proof of "every request as it happens" -->
   <div class="bento-section" aria-label="Usage dashboard">
     <div class="bento">
-      <!-- Real dashboard capture with a live, zoomed rate overlay -->
+      <!-- Real dashboard capture. The quota reset date is overlaid because it
+           must stay relative to the visitor's current month. -->
       <figure class="bento-card bento-card--12 bento-card--shot">
         <div class="appshot__stage">
-          <div class="appshot__frame">
+          <div class="appshot__frame appshot__frame--dashboard">
             <img
               src={shotDashboard}
               alt="maximal’s usage dashboard showing Copilot quotas, the live token rate, and today’s token usage by model"
               width="2000"
               height="1440"
-              loading="lazy"
+              loading="eager"
+              fetchpriority="high"
               decoding="async"
             />
+            <span class="dashboard-reset" data-dashboard-reset>
+              Resets next month
+            </span>
           </div>
         </div>
       </figure>
@@ -89,11 +94,11 @@ const familyIcons: Record<string, string> = {
   <div class="specimens" aria-labelledby="models-heading">
     <header class="section-head">
       <h3 id="models-heading" class="section-head__title">
-        Get the latest models as they arrive.
+        Use the models your Copilot plan offers.
       </h3>
       <p class="section-head__sub">
-        When new models are added by a provider, maximal updates
-        automatically.
+        Maximal reads the provider catalog and gives each connected app the
+        compatible models it can use.
       </p>
     </header>
 
@@ -306,6 +311,22 @@ const familyIcons: Record<string, string> = {
 </section>
 
 <script is:inline>
+  // The committed capture has a concrete quota reset date. Cover it with the
+  // first day of the month after the visitor's current UTC month so the front
+  // page does not go stale between screenshot runs.
+  (function () {
+    var reset = document.querySelector("[data-dashboard-reset]");
+    if (!reset) return;
+    var now = new Date();
+    var next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    var date = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(next);
+    reset.textContent = "Resets " + date;
+  })();
+
   // Receipt example: when the card is on screen, a scan passes over the
   // receipt, then the fields fill in (CSS does the motion). It resets off
   // screen so it plays again on the next visit.
@@ -575,7 +596,7 @@ const familyIcons: Record<string, string> = {
     color: var(--text-muted);
     margin: auto 0 0;
     padding-top: var(--space-4);
-    white-space: nowrap;
+    text-wrap: balance;
   }
 
   /* 3. Bento grid (7 + 5 / 5 + 7) */
@@ -977,6 +998,28 @@ const familyIcons: Record<string, string> = {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  /* The screenshot is static, but this date is relative. Its opaque patch
+     covers the captured label at the screenshot's native coordinates while
+     cqw keeps its type in scale with the image. */
+  .dashboard-reset {
+    position: absolute;
+    left: 51.2%;
+    top: 25.05%;
+    width: 16%;
+    height: 3.2%;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    background: #181818;
+    color: #929292;
+    font-family: var(--font-body);
+    font-size: 1.55cqw;
+    font-weight: var(--weight-base);
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   /* Settings captures share the data cards' proportions; taller ones are
