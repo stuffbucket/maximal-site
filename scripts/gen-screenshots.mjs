@@ -280,6 +280,19 @@ async function openDashboard(page) {
   const dayBtn = await page.$('[data-dashboard-period="day"]');
   if (dayBtn) await dayBtn.click();
   await page.waitForTimeout(400);
+  // The harness intentionally computes relative dates from the current clock.
+  // Normalize only those labels so the same fixture produces identical PNGs.
+  await frame.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim() ?? "";
+      if (/^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM) – (?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} (?:AM|PM)$/.test(text)) {
+        node.textContent = node.textContent.replace(text, "Wed, 12 AM – Thu, 12 AM");
+      } else if (/^Resets [A-Z][a-z]{2} \d{1,2}$/.test(text)) {
+        node.textContent = node.textContent.replace(text, "Resets Jan 1");
+      }
+    }
+  });
   return { frameEl, frame };
 }
 

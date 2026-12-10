@@ -17,8 +17,9 @@ The generator:
 1. starts Maximal and Chromium with temporary home, app-data, Claude, Codex, Pi, and Maximal directories;
 2. passes neither inherited credentials nor API tokens into those processes;
 3. allows browser requests only to the loopback harness, replacing the fixture GitHub avatar with an inline SVG and blocking every other external request;
-4. scans visible text and attributes in every frame for unapproved emails, home-directory names, production-shaped tokens, and sensitive values inherited by the calling shell;
-5. writes deterministic provenance alongside the PNGs.
+4. normalizes the harness's clock-relative dashboard labels to fixed synthetic examples;
+5. scans visible text and attributes in every frame for unapproved emails, home-directory names, production-shaped tokens, and sensitive values inherited by the calling shell;
+6. writes deterministic provenance alongside the PNGs.
 
 The fixture vocabulary uses public sample identities (`octocat`, `hubot`, `monalisa`), reserved/sample organizations, and explicit placeholder paths such as `/Users/you`. Do not add production logs, databases, screenshots, uploaded files, or copied session content to a scenario.
 
