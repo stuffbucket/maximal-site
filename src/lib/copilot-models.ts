@@ -69,66 +69,56 @@ export function formatTokensCompact(n: number | null): string {
 }
 
 /**
- * Group the current generation of Copilot models by vendor for editorial display,
- * pairing each family with a sculptural display glyph derived from its current
- * flagship generation (e.g., "5" for Claude Fable 5.1 / Opus 5.5 / Sonnet 5.5,
- * "6" for GPT-6.1 Sol / Terra, "4" for Gemini 4 Argon / Grok 4.7).
+ * Group the sanitized catalog for the landing page without pinning model ids or
+ * version numbers in the component. The editorial vendor buckets stay stable;
+ * the models, labels, and generation glyphs come from the synced catalog.
  */
 export function getEditorialModelGroups(): EditorialVendorGroup[] {
   const { models } = getCopilotCatalog();
-  const byId = new Map(models.map((m) => [m.id, m]));
+  const sorted = [...models].sort((a, b) => {
+    const date = (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "");
+    return date || a.name.localeCompare(b.name, "en", { numeric: true });
+  });
+  const select = (vendors: string[], limit: number): CopilotCatalogModel[] =>
+    sorted.filter((model) => vendors.includes(model.vendor)).slice(0, limit);
+  const glyph = (group: CopilotCatalogModel[], fallback: string): string =>
+    group
+      .map((model) => model.name.match(/\b(\d+)(?:\.\d+)?\b/)?.[1])
+      .find((value): value is string => Boolean(value)) ?? fallback;
+  const names = (group: CopilotCatalogModel[]): string =>
+    group.map((model) => model.name).join(" · ");
 
-  const pick = (ids: string[]): CopilotCatalogModel[] =>
-    ids.map((id) => byId.get(id)).filter((m): m is CopilotCatalogModel => Boolean(m));
-
-  const anthropicModels = pick([
-    "claude-opus-5.5",
-    "claude-sonnet-5.5",
-    "claude-sonnet-5",
-    "claude-haiku-5.5",
-  ]);
-
-  const openaiModels = pick([
-    "gpt-6.1-sol",
-    "gpt-6.1-terra",
-    "gpt-6-astra",
-    "gpt-6-luna",
-    "gpt-5.6-luna",
-  ]);
-
-  const frontierOthers = pick([
-    "gemini-4-argon",
-    "gemini-3.8-flash",
-    "grok-4.7",
-    "kimi-k3",
-  ]);
+  const anthropicModels = select(["Anthropic"], 4);
+  const openaiModels = select(["OpenAI"], 5);
+  const frontierOthers = select(["Google", "xAI", "Moonshot AI", "Microsoft"], 4);
+  const fallback = sorted[0];
 
   return [
     {
       icon: "claude",
-      glyph: "5",
-      headline: "Claude 5.5",
-      note: "Anthropic’s Opus, Sonnet, and Haiku models for long-horizon coding, reasoning, and writing.",
-      tiers: "Opus 5.5 · Sonnet 5.5 · Haiku 5.5",
-      flagship: anthropicModels[0] ?? models[0],
+      glyph: glyph(anthropicModels, "A"),
+      headline: "Anthropic Claude",
+      note: "Opus, Sonnet, and Haiku models for long-horizon coding, reasoning, and writing.",
+      tiers: names(anthropicModels),
+      flagship: anthropicModels[0] ?? fallback,
       models: anthropicModels,
     },
     {
       icon: "openai",
-      glyph: "6",
-      headline: "GPT-6.1",
-      note: "OpenAI’s frontier models for reasoning, coding, and visual analysis.",
-      tiers: "GPT-6.1 Sol / Terra · 6 Astra / Luna · 5.6",
-      flagship: openaiModels[0] ?? models[0],
+      glyph: glyph(openaiModels, "O"),
+      headline: "OpenAI",
+      note: "Models for reasoning, coding, visual analysis, and fast everyday work.",
+      tiers: names(openaiModels),
+      flagship: openaiModels[0] ?? fallback,
       models: openaiModels,
     },
     {
       icon: "gemini",
-      glyph: "4",
-      headline: "Gemini 4 and Grok 4.7",
-      note: "Large-context reasoning and fast synthesis models from Google, xAI, and Moonshot AI.",
-      tiers: "Gemini 4 Argon · 3.8 Flash · Grok 4.7 · Kimi K3",
-      flagship: frontierOthers[0] ?? models[0],
+      glyph: glyph(frontierOthers, "+"),
+      headline: "More frontier models",
+      note: "Large-context reasoning and fast synthesis from the other providers in Copilot’s catalog.",
+      tiers: names(frontierOthers),
+      flagship: frontierOthers[0] ?? fallback,
       models: frontierOthers,
     },
   ];
