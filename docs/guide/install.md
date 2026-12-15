@@ -61,7 +61,9 @@ For other distributions, building from source, and more detail, see the [full Li
 ## Next steps
 
 1. **[Connect GitHub Copilot](./connect-copilot)** on the **Account** tab.
-2. **[Connect your tools](./connect-your-tools)** on the **Integrations** tab.
+2. **[Connect your tools](./connect-your-tools)** on the **Integrations** tab (including Pi, Work IQ, and the FigJam connector).
+3. **[Models and Modelfiles](./models-and-modelfiles.md)** on **Settings → Models** to add aliases and reusable model setups.
+4. **[Usage, rules, and settings](./usage-and-settings.md)** to review live usage and set Rules before spend.
 
 ---
 

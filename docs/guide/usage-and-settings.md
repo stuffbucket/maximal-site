@@ -94,6 +94,7 @@ See [Models and Modelfiles](./models-and-modelfiles.md).
 
 - **Always show in Dock / taskbar** — keep maximal visible there after its window closes, or use only the menu bar/system tray icon.
 - **Theme** — follow your system light or dark mode.
+- **Notifications** — allow or mute native operating-system notifications from maximal. When notifications are muted, in-app attention states and tray/menu-bar indicators still work.
 
 ### System
 

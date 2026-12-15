@@ -31,6 +31,7 @@ The first time a client sends a request through maximal, a one-time notification
 - **Modelfiles:** Ollama-format files can name a Copilot model, set effort and context, add system instructions and examples, and expose aliases to every app.
 - **Live visibility:** the Dashboard shows provider quotas, token flow, cache state, active sessions, connector calls, and historical usage without recording prompt contents.
 - **Spending rules:** warn, ask, pause, or refuse matching requests using scopes, schedules, model filters, and your recorded usage.
+- **Native notifications:** background problems and requests for attention can surface through your operating system’s notifications as well as in-app status.
 - **Built-in connectors and tools:** Work IQ, the FigJam agent, and maximal’s own Settings API guide run locally under per-app and per-tool permissions.
 
 Behind the scenes, maximal translates each local request into the API GitHub Copilot exposes for the selected model. Your GitHub and Microsoft sign-ins stay with maximal rather than being copied into connected apps.

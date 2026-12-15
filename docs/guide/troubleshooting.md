@@ -13,6 +13,14 @@ Quick fixes for the most common snags, followed by a short section for manual an
 - **Check the Account tab:** if GitHub Copilot turns a request away (for example, if your account doesn&rsquo;t have an active Copilot plan, or needs updated terms or billing), maximal shows a banner on the **Account** tab with a link to fix it on GitHub.
 - **Check your Copilot quota:** click the chart icon in the top-right corner (`⌘D` or `Ctrl+D`) and check **Usage Quotas** to see if your *Premium Interactions* quota is used up for the month.
 
+## I didn&rsquo;t see a background warning
+
+maximal now raises native notifications for background issues that used to be easy to miss (for example connector outages, pairing requests, or sign-in and routing problems).
+
+- Open **Settings → Appearance** and make sure **Notifications** is on.
+- If you&rsquo;re on macOS and notifications are denied or quiet, use **Open notification settings** from maximal and allow alerts for maximal.
+- If notifications are off, blocked, or unavailable, check **Integrations** and **Rules** directly for status callouts and attention items.
+
 ## Codex isn&rsquo;t using maximal after flipping its switch
 
 - **Restart Codex and start a new session:** after turning **Codex** on or off in **Integrations → Apps**, quit and reopen Codex (CLI or Desktop) and start a new local session so it picks up the change.
